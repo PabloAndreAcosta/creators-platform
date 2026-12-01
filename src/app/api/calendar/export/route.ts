@@ -19,10 +19,12 @@ export async function GET() {
   const { data: bookings } = await supabase
     .from("bookings")
     .select(
-      "id, scheduled_at, status, notes, listing_id, creator_id, customer_id, listings(title, duration_minutes)"
+      "id, scheduled_at, status, notes, listing_id, creator_id, customer_id, updated_at, listings(title, duration_minutes)"
     )
     .or(`creator_id.eq.${user.id},customer_id.eq.${user.id}`)
-    .in("status", ["pending", "confirmed"])
+    // Avbokade hämtas bara för att deras ändringstid ska höja SEQUENCE;
+    // generatorn räknar och visar dem inte.
+    .in("status", ["pending", "confirmed", "canceled"])
     .order("scheduled_at", { ascending: true });
 
   if (!bookings || bookings.length === 0) {
@@ -54,6 +56,8 @@ export async function GET() {
     const listing = b.listings as unknown as { title: string; duration_minutes: number | null } | null;
     return {
       id: b.id,
+      listing_id: b.listing_id,
+      updated_at: b.updated_at,
       scheduled_at: b.scheduled_at,
       status: b.status as "pending" | "confirmed" | "completed" | "canceled",
       notes: b.notes,
