@@ -7,6 +7,7 @@ import { join } from "path";
 import BookingConfirmation from "@/components/emails/BookingConfirmation";
 import type { Translate } from "@/lib/i18n/server";
 import type { Locale } from "@/i18n/config";
+import { receiptVat, type ReceiptVat } from "@/lib/receipt/vat";
 
 /**
  * Kvittot måste bära beloppet.
@@ -24,7 +25,7 @@ function t(locale: Locale): Translate {
   return createTranslator({ locale, messages, namespace: "emails" }) as unknown as Translate;
 }
 
-function render(amountOre: number | null | undefined, locale: Locale = "sv") {
+function render(amountOre: number | null | undefined, locale: Locale = "sv", vat?: ReceiptVat | null) {
   return renderToStaticMarkup(
     createElement(BookingConfirmation, {
       customerName: "Pau",
@@ -33,6 +34,7 @@ function render(amountOre: number | null | undefined, locale: Locale = "sv") {
       creatorName: "Usha",
       seller: SELLER,
       amountOre,
+      vat,
       t: t(locale),
       locale,
     })
@@ -67,5 +69,40 @@ describe("beloppet på kvittot", () => {
   it("står kvar på engelska och spanska", () => {
     expect(render(20000, "en")).toContain("Paid");
     expect(render(20000, "es")).toContain("Pagado");
+  });
+});
+
+describe("momsen på Swish-kvittot", () => {
+  const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+  it("The Lab, 130 kr @ 6 %: Varav moms 6 %: 7,36 kr och exkl. moms 122,64 kr", () => {
+    const html = text(render(13000, "sv", receiptVat(13000, 0.06)));
+    expect(html).toContain("Betalat: 130 kr");
+    expect(html).toContain("Varav moms 6 %: 7,36 kr");
+    expect(html).toContain("Belopp exkl. moms: 122,64 kr");
+  });
+
+  it("zouk utan egen sats, 120 kr @ 25 %: Varav moms 25 %: 24,00 kr", () => {
+    const html = text(render(12000, "sv", receiptVat(12000, null)));
+    expect(html).toContain("Varav moms 25 %: 24,00 kr");
+    expect(html).toContain("Belopp exkl. moms: 96,00 kr");
+  });
+
+  it("gratis: ingen momsrad", () => {
+    const html = render(0, "sv", receiptVat(0, 0.06));
+    expect(html).toContain("Gratis");
+    expect(html).not.toContain("moms 6");
+    expect(html).not.toContain("exkl. moms");
+  });
+
+  it("utan vat (Stripe-vägen): ingen momsrad, mejlet som förut", () => {
+    const html = render(13000);
+    expect(html).not.toContain("Varav moms");
+    expect(html).not.toContain("exkl. moms");
+  });
+
+  it("står på engelska och spanska", () => {
+    expect(text(render(13000, "en", receiptVat(13000, 0.06)))).toContain("Of which VAT 6%: 7,36 SEK");
+    expect(text(render(13000, "es", receiptVat(13000, 0.06)))).toContain("IVA 6 %: 7,36 SEK");
   });
 });

@@ -4846,6 +4846,8 @@
     "planWelcomeCta": "Till min översikt",
     "receiptAmount": "Betalat: {amount} kr",
     "receiptFree": "Gratis",
+    "receiptVat": "Varav moms {rate} %: {amount} kr",
+    "receiptNet": "Belopp exkl. moms: {amount} kr",
     "passwordResetSubject": "Välj ett nytt lösenord för Usha",
     "passwordResetIntro": "Du har bett om att få byta lösenord. Tryck på knappen och välj ett nytt. Länken fungerar på vilken enhet som helst.",
     "passwordResetCta": "Välj nytt lösenord",
