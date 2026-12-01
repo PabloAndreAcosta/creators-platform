@@ -5,6 +5,7 @@ import {
   SOON_HORIZON_MINUTES,
   canSelfCheckinBooking,
   checkinLink,
+  soonReminderChannels,
   soonReminderDecision,
   soonReminderRange,
 } from "../soon-reminder";
@@ -88,5 +89,24 @@ describe("Checka in nu-länken", () => {
     const html = render();
     expect(html).not.toContain("reminderCheckinNow");
     expect(html).not.toContain("checkin=1");
+  });
+});
+
+describe("soonReminderChannels", () => {
+  const base = { decision: "checkin" as const, hasAccount: true, hasEmail: true, prefAllows: true };
+  it("konto med inställningen på: mejl och push", () => {
+    expect(soonReminderChannels(base)).toEqual({ email: true, push: true });
+  });
+  it("avstängda bokningsmejl stänger också pushen", () => {
+    expect(soonReminderChannels({ ...base, prefAllows: false })).toEqual({ email: false, push: false });
+  });
+  it("gäst utan konto: bara mejl", () => {
+    expect(soonReminderChannels({ ...base, hasAccount: false })).toEqual({ email: true, push: false });
+  });
+  it("vanlig påminnelse: ingen push", () => {
+    expect(soonReminderChannels({ ...base, decision: "plain" })).toEqual({ email: true, push: false });
+  });
+  it("konto utan adress: bara push", () => {
+    expect(soonReminderChannels({ ...base, hasEmail: false })).toEqual({ email: false, push: true });
   });
 });

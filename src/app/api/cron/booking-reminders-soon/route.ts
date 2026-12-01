@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendBookingReminderEmail } from "@/lib/email/send-booking-reminder";
 import { shouldSendEmail } from "@/lib/email/check-preferences";
 import { createNotification } from "@/lib/notifications/create";
-import { checkinLink, soonReminderDecision, soonReminderRange } from "@/lib/bookings/soon-reminder";
+import { checkinLink, soonReminderChannels, soonReminderDecision, soonReminderRange } from "@/lib/bookings/soon-reminder";
 import { stockholmClock } from "@/lib/taxi/reminders";
 
 function getSupabaseAdmin() {
@@ -78,9 +78,15 @@ export async function GET(req: NextRequest) {
       customerName = b.guest_name || "Gäst";
     }
 
-    const wantsEmail = !!to && emailAllowed;
-    // Push finns bara för konton, och bara för "Checka in nu".
-    const wantsPush = decision === "checkin" && !!b.customer_id;
+    // Avstängda bokningsmejl stänger också pushen (beslut Pablo 2026-12-01).
+    const channels = soonReminderChannels({
+      decision,
+      hasAccount: !!b.customer_id,
+      hasEmail: !!to,
+      prefAllows: emailAllowed,
+    });
+    const wantsEmail = channels.email;
+    const wantsPush = channels.push;
     if (!wantsEmail && !wantsPush) continue;
 
     // Markera först: hellre en missad påminnelse än två.

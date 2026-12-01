@@ -87,3 +87,28 @@ export function soonReminderDecision(b: SoonCandidate, ev: EveningLike | null, n
 export function checkinLink(bookingId: string): string {
   return `/biljett/${bookingId}?checkin=1`;
 }
+
+export interface SoonChannelsInput {
+  decision: Exclude<SoonDecision, null>;
+  /** Bokningen hör till ett konto (push finns bara för konton). */
+  hasAccount: boolean;
+  /** Det finns en adress att mejla till. */
+  hasEmail: boolean;
+  /**
+   * Kontots inställning för bokningsmejl (notif_booking_confirmed). Gäster
+   * har ingen inställning och räknas som true.
+   */
+  prefAllows: boolean;
+}
+
+/**
+ * Vilka kanaler påminnelsen går i. Beslut Pablo 2026-12-01: den som stängt av
+ * bokningsmejlen får inte heller pushen för "snart"-påminnelsen.
+ */
+export function soonReminderChannels(i: SoonChannelsInput): { email: boolean; push: boolean } {
+  if (!i.prefAllows) return { email: false, push: false };
+  return {
+    email: i.hasEmail,
+    push: i.decision === "checkin" && i.hasAccount,
+  };
+}
