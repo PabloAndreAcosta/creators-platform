@@ -4846,6 +4846,8 @@
     "planWelcomeCta": "Go to my dashboard",
     "receiptAmount": "Paid: {amount} SEK",
     "receiptFree": "Free",
+    "receiptVat": "Of which VAT {rate}%: {amount} SEK",
+    "receiptNet": "Amount excl. VAT: {amount} SEK",
     "passwordResetSubject": "Choose a new password for Usha",
     "passwordResetIntro": "You asked to change your password. Tap the button and choose a new one. The link works on any device.",
     "passwordResetCta": "Choose new password",
