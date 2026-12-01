@@ -3,6 +3,9 @@ import { verifyCronAuth } from "@/lib/cron/auth";
 import { createClient } from "@supabase/supabase-js";
 import { sendBookingReminderEmail } from "@/lib/email/send-booking-reminder";
 import { shouldSendEmail } from "@/lib/email/check-preferences";
+import { createNotification } from "@/lib/notifications/create";
+import { checkinLink, soonReminderChannels, soonReminderDecision, soonReminderRange } from "@/lib/bookings/soon-reminder";
+import { stockholmClock } from "@/lib/taxi/reminders";
 
 function getSupabaseAdmin() {
   return createClient(
@@ -12,9 +15,16 @@ function getSupabaseAdmin() {
 }
 
 /**
- * Cron job: "starts soon" reminder for confirmed bookings within the next ~2h.
- * Runs hourly. Idempotent via bookings.reminder_soon_sent_at (separate from the
- * day-before reminder), so a booking gets at most one day-before + one soon email.
+ * Cron (varje kvart, vercel.json; usha-cron-workern pingar också varje timme):
+ * "snart dags"-påminnelsen.
+ *
+ * Kan gästen checka in själv går påminnelsen när incheckningen öppnar (start
+ * − 30 min) och bär en stor "Checka in nu" som leder till biljetten med
+ * ?checkin=1. Annars som förr, inom två timmar före start. Reglerna står i
+ * lib/bookings/soon-reminder.ts.
+ *
+ * Dubbletter: reminder_soon_sent_at stämplas villkorat INNAN mejlet går, så
+ * att två körningar samtidigt (Vercel och workern) inte skickar två mejl.
  */
 export async function GET(req: NextRequest) {
   if (!verifyCronAuth(req)) {
@@ -22,76 +32,113 @@ export async function GET(req: NextRequest) {
   }
 
   const admin = getSupabaseAdmin();
-
-  // Window: confirmed bookings starting within the next 2 hours.
   const now = new Date();
-  const horizon = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+  const { from, to } = soonReminderRange(now);
 
-  const { data: bookings } = await admin
+  const { data: bookings, error } = await admin
     .from("bookings")
-    .select("id, scheduled_at, customer_id, creator_id, listing_id, guest_email, guest_name")
+    .select("id, status, scheduled_at, customer_id, creator_id, listing_id, guest_email, guest_name, refunded_at, checked_in_at, sessions_total")
     .eq("status", "confirmed")
     .is("reminder_soon_sent_at", null)
-    .gte("scheduled_at", now.toISOString())
-    .lte("scheduled_at", horizon.toISOString());
-
+    .gte("scheduled_at", from)
+    .lte("scheduled_at", to);
+  if (error) {
+    console.error("booking-reminders-soon query failed:", error);
+    return NextResponse.json({ error: "query" }, { status: 500 });
+  }
   if (!bookings?.length) return NextResponse.json({ sent: 0 });
 
   let sent = 0;
 
   for (const b of bookings) {
+    const { data: listing } = await admin
+      .from("listings")
+      .select("title, event_location, duration_minutes, organizer_name, event_date, event_time, event_end_time")
+      .eq("id", b.listing_id)
+      .single();
+
+    const decision = soonReminderDecision(b, listing ?? null, now);
+    if (!decision) continue;
+
     let to: string | null = null;
     let customerName = "Kund";
+    let emailAllowed = true;
 
     if (b.customer_id) {
-      if (!(await shouldSendEmail(b.customer_id, "notif_booking_confirmed"))) continue;
+      emailAllowed = await shouldSendEmail(b.customer_id, "notif_booking_confirmed");
       const { data: cust } = await admin
         .from("profiles")
         .select("email, full_name")
         .eq("id", b.customer_id)
         .single();
-      if (!cust?.email) continue;
-      to = cust.email;
-      customerName = cust.full_name || "Kund";
+      to = cust?.email ?? null;
+      customerName = cust?.full_name || "Kund";
     } else if (b.guest_email) {
       to = b.guest_email;
       customerName = b.guest_name || "Gäst";
     }
 
-    if (!to) continue;
+    // Avstängda bokningsmejl stänger också pushen (beslut Pablo 2026-12-01).
+    const channels = soonReminderChannels({
+      decision,
+      hasAccount: !!b.customer_id,
+      hasEmail: !!to,
+      prefAllows: emailAllowed,
+    });
+    const wantsEmail = channels.email;
+    const wantsPush = channels.push;
+    if (!wantsEmail && !wantsPush) continue;
 
-    const { data: listing } = await admin
-      .from("listings")
-      .select("title, event_location, duration_minutes, organizer_name")
-      .eq("id", b.listing_id)
-      .single();
-    const { data: creator } = await admin
-      .from("profiles")
-      .select("full_name")
-      .eq("id", b.creator_id)
-      .single();
+    // Markera först: hellre en missad påminnelse än två.
+    const { data: marked } = await admin
+      .from("bookings")
+      .update({ reminder_soon_sent_at: now.toISOString() })
+      .eq("id", b.id)
+      .is("reminder_soon_sent_at", null)
+      .select("id");
+    if (!marked?.length) continue;
 
-    try {
-      await sendBookingReminderEmail({
-        to,
-        customerName,
-        serviceName: listing?.title || "Din bokning",
-        scheduledAt: new Date(b.scheduled_at),
-        creatorName: listing?.organizer_name || creator?.full_name || "Arrangör",
-        location: listing?.event_location || undefined,
-        bookingId: b.id,
-        durationMinutes: listing?.duration_minutes || undefined,
-        variant: "soon",
-        customerId: b.customer_id,
-      });
-      await admin
-        .from("bookings")
-        .update({ reminder_soon_sent_at: new Date().toISOString() })
-        .eq("id", b.id);
-      sent++;
-    } catch (err) {
-      console.error(`Booking soon-reminder failed for ${b.id}:`, err);
+    const checkinUrl = decision === "checkin" ? checkinLink(b.id) : undefined;
+
+    if (wantsEmail && to) {
+      const { data: creator } = await admin
+        .from("profiles")
+        .select("full_name")
+        .eq("id", b.creator_id)
+        .single();
+      try {
+        await sendBookingReminderEmail({
+          to,
+          customerName,
+          serviceName: listing?.title || "Din bokning",
+          scheduledAt: new Date(b.scheduled_at),
+          creatorName: listing?.organizer_name || creator?.full_name || "Arrangör",
+          location: listing?.event_location || undefined,
+          bookingId: b.id,
+          durationMinutes: listing?.duration_minutes || undefined,
+          variant: "soon",
+          customerId: b.customer_id,
+          checkinPath: checkinUrl,
+        });
+      } catch (err) {
+        console.error(`Booking soon-reminder failed for ${b.id}:`, err);
+      }
     }
+
+    if (wantsPush && checkinUrl) {
+      await createNotification({
+        userId: b.customer_id!,
+        type: "ticket_checkin",
+        titleKey: "ticketCheckinTitle",
+        bodyKey: "ticketCheckinOpenMsg",
+        params: { title: listing?.title ?? "", time: stockholmClock(b.scheduled_at) },
+        link: checkinUrl,
+        pushTag: `ticket-checkin-${b.id}`,
+        pushActions: [{ action: "ticket-checkin", titleKey: "ticketCheckinAction", url: checkinUrl }],
+      }).catch((e) => console.error("ticket check-in notification failed:", e));
+    }
+
+    sent++;
   }
 
   return NextResponse.json({ sent });

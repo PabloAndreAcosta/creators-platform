@@ -8,6 +8,10 @@
       "schedule": "0 7 * * *"
     },
     {
+      "path": "/api/cron/booking-reminders-soon",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/taxi-checkin-reminders",
       "schedule": "*/15 * * * *"
     },
