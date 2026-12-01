@@ -18,6 +18,11 @@ interface SendBookingReminderParams {
   variant?: "day" | "soon";
   /** Recipient's account when they have one; guests resolve by address. */
   customerId?: string | null;
+  /**
+   * "Checka in nu": sökväg till biljetten med ?checkin=1. Bara när
+   * självincheckningen är öppen när mejlet går (lib/bookings/soon-reminder.ts).
+   */
+  checkinPath?: string;
 }
 
 export async function sendBookingReminderEmail({
@@ -31,12 +36,13 @@ export async function sendBookingReminderEmail({
   durationMinutes,
   variant = "day",
   customerId,
+  checkinPath,
 }: SendBookingReminderParams): Promise<void> {
   try {
     const resend = getResend();
     const { t, locale } = await getEmailIntl(await resolveRecipientLocale({ userId: customerId, email: to }));
     const html = await renderEmailToHtml(
-      createElement(BookingReminder, { customerName, serviceName, scheduledAt, creatorName, location, variant, t, locale })
+      createElement(BookingReminder, { customerName, serviceName, scheduledAt, creatorName, location, variant, checkinPath, t, locale })
     );
 
     const ics = buildBookingIcs({
@@ -51,7 +57,7 @@ export async function sendBookingReminderEmail({
     const { error } = await resend.emails.send({
       from: getFromEmail(),
       to,
-      subject: getBookingReminderSubject(t, serviceName, variant),
+      subject: getBookingReminderSubject(t, serviceName, variant, !!checkinPath),
       html,
       attachments: [{ filename: "usha-bokning.ics", content: Buffer.from(ics) }],
     });
