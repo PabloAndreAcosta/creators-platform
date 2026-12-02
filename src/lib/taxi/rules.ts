@@ -1,10 +1,9 @@
 /**
  * Taxipass: regler för volontärpass som taxidansare på en kväll.
  *
- * En taxidansare är VOLONTÄR. Hen får ingen lön, bara fri entré och en
- * matkupong (burgare + alkoholfri dryck) per kväll. Passen ligger mellan
- * 17 och 23 och är minst två timmar, och dansaren väljer själv vilka pass
- * hen tar. Alkoholfritt under passet. Den som anmäler sig ska ha verifierat
+ * En taxidansare är VOLONTÄR. Hen får ingen lön, bara fri entré (matkupongen
+ * togs bort 2026-12-02). Passen ligger mellan 17 och 23 och är minst två
+ * timmar, och dansaren väljer själv vilka pass hen tar. Alkoholfritt under passet. Den som anmäler sig ska ha verifierat
  * sig med Mobilt BankID och ha fyllt 18.
  *
  * Bokningen stänger kl. 23 dagen före kvällen (The Lab på torsdag: onsdag
