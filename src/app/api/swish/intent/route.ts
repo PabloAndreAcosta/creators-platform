@@ -10,6 +10,7 @@ import { swishPaymentUrl } from "@/lib/swish/config";
 import { sendSwishPendingEmail } from "@/lib/email/send-swish-pending";
 import { stockholmLocalToUtcISO } from "@/lib/time";
 import { loadSeatCounts, pendingSwishSeats, swishSeatsLeft, type SeatResult } from "@/lib/swish/seats";
+import { UTM_COOKIE, utmBookingFieldsFromCookie } from "@/lib/analytics/utm";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -147,6 +148,9 @@ export async function POST(req: NextRequest) {
       ticket_type_id: ticketType?.id ?? null,
       ticket_type_name: ticketType?.name ?? null,
       notes: "Swish via eventsidan, väntar på att kvittot bekräftas",
+      // Kanalen (usha_utm) sätts redan här, som Stripe-vägen gör via metadata.
+      // Ett köp som aldrig bekräftas avbokas och räknas inte ändå.
+      ...utmBookingFieldsFromCookie(req.cookies.get(UTM_COOKIE)?.value),
     })
     .select("id")
     .single();

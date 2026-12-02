@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readUtmFromParams, hasUtm, serializeUtm, parseUtm, utmMetadata, utmBookingFields } from "../utm";
+import { readUtmFromParams, hasUtm, serializeUtm, parseUtm, utmMetadata, utmBookingFields, utmBookingFieldsFromCookie } from "../utm";
 
 const params = (q: string) => new URLSearchParams(q);
 
@@ -52,5 +52,33 @@ describe("vidare till Stripe och bokningen", () => {
   it("ger inga kolumner alls när kampanj saknas — en bokning utan kanal ska vara null, inte tom sträng", () => {
     expect(utmBookingFields({})).toEqual({});
     expect(utmBookingFields(null)).toEqual({});
+  });
+});
+
+describe("kanalen direkt ur cookien (köp utan Stripe)", () => {
+  it("ger samma kolumner som Stripe-vägen", () => {
+    const cookie = serializeUtm({ source: "ig", medium: "social", campaign: "thelab" });
+    expect(utmBookingFieldsFromCookie(cookie)).toEqual(utmBookingFields(utmMetadata(parseUtm(cookie))));
+    expect(utmBookingFieldsFromCookie(cookie)).toEqual({
+      utm_source: "ig",
+      utm_medium: "social",
+      utm_campaign: "thelab",
+      utm_content: null,
+    });
+  });
+
+  it("städar som Stripe-vägen: gemener, max 64 tecken, otillåtna tecken kastas", () => {
+    expect(utmBookingFieldsFromCookie(`source:IG|medium:<b>|campaign:${"x".repeat(80)}`)).toEqual({
+      utm_source: "ig",
+      utm_medium: null,
+      utm_campaign: "x".repeat(64),
+      utm_content: null,
+    });
+  });
+
+  it("ingen eller trasig cookie ger inga fält", () => {
+    expect(utmBookingFieldsFromCookie(undefined)).toEqual({});
+    expect(utmBookingFieldsFromCookie("")).toEqual({});
+    expect(utmBookingFieldsFromCookie("skräp")).toEqual({});
   });
 });
