@@ -86,3 +86,13 @@ export function utmBookingFields(meta: Record<string, string | undefined> | null
       }
     : {};
 }
+
+/**
+ * Kolumnerna på bokningen direkt ur cookien, för köp som inte går via Stripe
+ * (Swish från eventsidan, Epassi-klippkort). Där finns ingen metadata att bära
+ * kanalen i, så bokningen får den när den skapas. Samma städning som
+ * Stripe-vägen; tom eller trasig cookie ger inga fält alls.
+ */
+export function utmBookingFieldsFromCookie(cookie: string | null | undefined) {
+  return utmBookingFields(utmMetadata(parseUtm(cookie)));
+}
