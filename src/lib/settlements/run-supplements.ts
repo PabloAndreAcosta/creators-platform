@@ -12,7 +12,7 @@ import { passRedemptionRows } from "@/lib/passes/series-pass";
 import { getStripe } from "@/lib/stripe/client";
 import { destinationAccountId } from "./destination";
 import { aggregateEventBookings } from "./aggregate";
-import { splitEventRevenue } from "./split";
+import { feeBeforeSplit, splitEventRevenue } from "./split";
 import { isDeferrable, payoutBlockedReason, payoutsEnabled, stockholmToday } from "./payout";
 import {
   decideSupplement,
@@ -168,6 +168,7 @@ export async function runSettlementSupplements(now: Date = new Date()): Promise<
     const split = splitEventRevenue({
       grossOre: totals.grossOre,
       refundedOre: totals.refundedOre,
+      platformFeeOre: feeBeforeSplit(listing.event_date) ? totals.platformFeeOre : 0,
       vatRate: Number(share.vat_rate),
       partnerPercent: share.partner_percent,
     });
