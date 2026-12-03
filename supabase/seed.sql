@@ -62,5 +62,26 @@ insert into public.ticket_types (listing_id, name, price, capacity)
 select 'b0000000-0000-4000-8000-000000000001', 'Standard', 100, 50
 where not exists (select 1 from public.ticket_types where listing_id = 'b0000000-0000-4000-8000-000000000001');
 
+-- Exempel på en omröstning (/tyck-till/musikschema-klubbkvall). Finns bara i
+-- sandlådan och förhandsgrenarna; i produktionen skapas den i admin.
+insert into public.polls (id, slug, question, description, status, created_by)
+values ('c0000000-0000-4000-8000-000000000001', 'musikschema-klubbkvall',
+        'Hur ska musiken läggas upp på klubbkvällen?',
+        'Du bestämmer med oss. Vi följer det som får flest röster och skriver här vad som blev av det.',
+        'open', 'a0000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
+insert into public.poll_options (id, poll_id, label, description, position) values
+  ('c1000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001',
+   'Fast schema', '17–19 Ghetto zouk · 19–20 Kizomba & semba · 20–22 Urban & tarraxo · 22–23 Douceur', 0),
+  ('c1000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001',
+   'Efter golvet', 'DJ:n blandar och anpassar efter vilka som är där och era önskemål.', 1)
+on conflict (id) do nothing;
+
+insert into public.poll_votes (poll_id, option_id, voter_id)
+values ('c0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001',
+        'a0000000-0000-4000-8000-000000000001')
+on conflict do nothing;
+
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.role', '', false);
