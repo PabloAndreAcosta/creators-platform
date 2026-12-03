@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { platformCommissionOre } from "@/lib/stripe/commission";
 import { getLocale, getTranslations } from "next-intl/server";
 import { swishIntentGate } from "@/lib/swish/intent-gate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -143,7 +144,8 @@ export async function POST(req: NextRequest) {
       booking_type: "ticket",
       payment_method: "swish",
       amount_paid: amountOre,
-      platform_fee_amount: 0,
+      // Samma provision som kortkassan, även på Ushas egna kvällar (Pablo 2026-12-03).
+      platform_fee_amount: platformCommissionOre(Math.round(unit * 100), quantity),
       guest_count: quantity,
       ticket_type_id: ticketType?.id ?? null,
       ticket_type_name: ticketType?.name ?? null,
