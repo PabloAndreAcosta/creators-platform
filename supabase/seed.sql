@@ -62,5 +62,38 @@ insert into public.ticket_types (listing_id, name, price, capacity)
 select 'b0000000-0000-4000-8000-000000000001', 'Standard', 100, 50
 where not exists (select 1 from public.ticket_types where listing_id = 'b0000000-0000-4000-8000-000000000001');
 
+-- Exempel på en omröstning (/tyck-till/musikschema-the-lab), knuten till en
+-- påhittad The Lab-serie så att den också syns på seriesidan
+-- (/series/the-lab-sandbox). Finns bara i sandlådan och förhandsgrenarna; i
+-- produktionen skapas den i admin och kopplas till den riktiga The Lab-serien.
+insert into public.listings (id, user_id, title, slug, category, description, is_public, event_date, event_time,
+                             event_city, series_id, series_slug)
+values ('b0000000-0000-4000-8000-000000000101', 'a0000000-0000-4000-8000-000000000001',
+        'The Lab (sandlåda)', 'the-lab-sandbox-1', 'dance',
+        'Påhittad torsdagsserie för förhandsgrenen.',
+        true, now() + interval '7 days', '17:00', 'Stockholm',
+        'd0000000-0000-4000-8000-000000000001', 'the-lab-sandbox')
+on conflict (id) do nothing;
+
+insert into public.polls (id, slug, question, description, scope_key, status, created_by)
+values ('c0000000-0000-4000-8000-000000000001', 'musikschema-the-lab',
+        'Hur ska musiken läggas upp på torsdagarna på The Lab?',
+        'Du bestämmer med oss. Vi följer det som får flest röster och skriver här vad som blev av det.',
+        'series:d0000000-0000-4000-8000-000000000001',
+        'open', 'a0000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
+insert into public.poll_options (id, poll_id, label, description, position) values
+  ('c1000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001',
+   'Fast schema', '17–19 Ghetto zouk · 19–20 Kizomba & semba · 20–22 Urban & tarraxo · 22–23 Douceur', 0),
+  ('c1000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001',
+   'Fritt', 'Värden anpassar spellistan efter vilka som är där och deras önskemål.', 1)
+on conflict (id) do nothing;
+
+insert into public.poll_votes (poll_id, option_id, voter_id)
+values ('c0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001',
+        'a0000000-0000-4000-8000-000000000001')
+on conflict do nothing;
+
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.role', '', false);

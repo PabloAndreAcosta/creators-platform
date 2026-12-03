@@ -30,6 +30,8 @@ import { FollowUs } from "@/components/follow-us";
 import { getTranslations, getLocale } from "next-intl/server";
 import { canonicalSeriesSlug } from "@/lib/listings/series-aliases";
 import { seriesRepresentative } from "@/lib/listings/series-representative";
+import { PollCard } from "@/components/polls/poll-card";
+import { loadPublicPolls } from "@/lib/polls/data";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -37,6 +39,7 @@ interface Props {
 
 type Occurrence = {
   id: string;
+  series_id?: string | null;
   slug: string | null;
   title: string;
   description: string | null;
@@ -66,7 +69,7 @@ type Occurrence = {
 };
 
 const SERIES_COLUMNS =
-  "id, slug, title, description, tldr, category, price, event_date, event_time, event_end_time, event_location, event_venue, event_city, event_lat, event_lng, image_url, user_id, content_language, organizer_name, created_at, capacity, tickets_sold, early_bird_start, early_bird_end, early_bird_price, public_sale_at, ticket_types(price)";
+  "id, series_id, slug, title, description, tldr, category, price, event_date, event_time, event_end_time, event_location, event_venue, event_city, event_lat, event_lng, image_url, user_id, content_language, organizer_name, created_at, capacity, tickets_sold, early_bird_start, early_bird_end, early_bird_price, public_sale_at, ticket_types(price)";
 
 async function fetchBySeriesSlug(slug: string): Promise<Occurrence[]> {
   const supabase = await createClient();
@@ -230,6 +233,11 @@ export default async function SeriesPage(props: Props) {
   const locale = await resolveLocale(series);
   const t = await getTranslations({ locale, namespace: "seriesPage" });
   const isOwnSeries = !!user && user.id === series.user_id;
+  // Öppna omröstningar som arrangören knutit till serien (samma nyckel som
+  // DJ-önskemålen). Bara när kvällarna faktiskt delar series_id.
+  const seriesPolls = series.series_id
+    ? (await loadPublicPolls(user?.id ?? null, { scopeKey: `series:${series.series_id}`, closedLimit: 0 })).open
+    : [];
   const [{ count: followerCount }, { data: myFollow }] = await Promise.all([
     supabase.from("follows").select("id", { count: "exact", head: true }).eq("followed_id", series.user_id),
     user
@@ -434,6 +442,20 @@ export default async function SeriesPage(props: Props) {
             </p>
           )}
         </div>
+
+        {seriesPolls.length > 0 && (
+          <div className="mt-8 space-y-4">
+            {seriesPolls.map((p) => (
+              <PollCard
+                key={p.id}
+                poll={p}
+                viewerId={user?.id ?? null}
+                backPath={`/series/${canonicalSeriesSlug(params.slug)}`}
+                linkToPage
+              />
+            ))}
+          </div>
+        )}
 
         {/* Past — library of previous occurrences */}
         {past.length > 0 && (
