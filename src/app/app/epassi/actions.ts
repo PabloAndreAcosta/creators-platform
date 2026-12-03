@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { platformCommissionOre } from "@/lib/stripe/commission";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
@@ -67,7 +68,8 @@ export async function confirmEpassiPass(formData: FormData): Promise<void> {
     .update({
       status: "confirmed",
       amount_paid: Math.round(listing.price * 100),
-      platform_fee_amount: 0,
+      // Samma provision som kortkassan, även på Ushas egna kvällar (Pablo 2026-12-03).
+      platform_fee_amount: platformCommissionOre(Math.round(listing.price * 100), 1),
       scheduled_at: now.toISOString(),
       ...("pass_expires_at" in pass ? { pass_expires_at: pass.pass_expires_at } : {}),
       updated_at: now.toISOString(),
