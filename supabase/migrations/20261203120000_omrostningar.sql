@@ -1,5 +1,5 @@
 -- Omröstningar: en plats där publiken får inflytande. Första omröstningen
--- gäller musikschemat på en klubbkväll (fast schema eller DJ:n efter golvet).
+-- gäller musikschemat på torsdagarna på The Lab (fast schema eller fritt).
 --
 -- KÖRS INTE MOT PRODUKTIONEN UTAN PABLOS JA. Bara nya tabeller; inget
 -- befintligt ändras, så migrationen är inte destruktiv.

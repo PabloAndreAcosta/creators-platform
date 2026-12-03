@@ -5986,7 +5986,7 @@
     "questionLabel": "Question",
     "descriptionLabel": "Description (optional)",
     "optionsLabel": "Options",
-    "optionsPlaceholder": "Fixed schedule | 17–19 Ghetto zouk · 19–20 Kizomba & semba\nFollow the floor | The DJ adapts to who is there",
+    "optionsPlaceholder": "Fixed schedule | 17–19 Ghetto zouk · 19–20 Kizomba & semba\nFree | The host adapts the playlist to who is there",
     "optionsHint": "One option per line, 2–10 in total. Description after |, optional.",
     "optionsLocked": "The options are locked since the poll was opened, so no vote changes meaning.",
     "slugLabel": "Address (optional)",

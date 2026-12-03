@@ -5986,7 +5986,7 @@
     "questionLabel": "Fråga",
     "descriptionLabel": "Beskrivning (valfri)",
     "optionsLabel": "Alternativ",
-    "optionsPlaceholder": "Fast schema | 17–19 Ghetto zouk · 19–20 Kizomba & semba\nEfter golvet | DJ:n anpassar efter vilka som är där",
+    "optionsPlaceholder": "Fast schema | 17–19 Ghetto zouk · 19–20 Kizomba & semba\nFritt | Värden anpassar spellistan efter vilka som är där",
     "optionsHint": "Ett alternativ per rad, 2–10 stycken. Beskrivning efter |, valfri.",
     "optionsLocked": "Alternativen är låsta sedan omröstningen öppnades, så att ingen röst byter innebörd.",
     "slugLabel": "Adress (valfri)",

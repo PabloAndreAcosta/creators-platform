@@ -5986,7 +5986,7 @@
     "questionLabel": "Pregunta",
     "descriptionLabel": "Descripción (opcional)",
     "optionsLabel": "Opciones",
-    "optionsPlaceholder": "Horario fijo | 17–19 Ghetto zouk · 19–20 Kizomba & semba\nSegún la pista | El DJ se adapta a quienes estén",
+    "optionsPlaceholder": "Horario fijo | 17–19 Ghetto zouk · 19–20 Kizomba & semba\nLibre | El anfitrión adapta la lista a quienes estén",
     "optionsHint": "Una opción por línea, de 2 a 10. Descripción después de |, opcional.",
     "optionsLocked": "Las opciones están bloqueadas desde que se abrió la votación, para que ningún voto cambie de sentido.",
     "slugLabel": "Dirección (opcional)",
