@@ -148,7 +148,7 @@ export async function GET(req: NextRequest) {
     if (!sw) continue;
     p.swishTickets = sw.tickets;
     p.swishGrossOre = sw.grossOre - sw.refundedOre;
-    p.swishDueOre = swishPartnerShareOre(sw, p.vatRate, p.partnerPercent);
+    p.swishDueOre = swishPartnerShareOre(sw, p.vatRate, p.partnerPercent, p.eventDate);
   }
   // Kvällar med Swish men utan payout-rad (t.ex. bara Swish-försäljning):
   // en egen rad med noll i Stripe-delen, så att andelen ändå kommer med.
@@ -177,7 +177,7 @@ export async function GET(req: NextRequest) {
         paidAt: null, transferId: null,
         swishTickets: sw.tickets,
         swishGrossOre: sw.grossOre - sw.refundedOre,
-        swishDueOre: swishPartnerShareOre(sw, vatRate, partnerPercent),
+        swishDueOre: swishPartnerShareOre(sw, vatRate, partnerPercent, l?.event_date),
       });
     }
   }

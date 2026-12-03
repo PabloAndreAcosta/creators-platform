@@ -2983,6 +2983,7 @@
     "footer": "Payout goes to your connected Stripe account. Stripe deducts its processing fee directly at payout, so the paid-out amount may be slightly lower than the net above. Free tickets are not included.",
     "shareHeading": "Split with {partner}",
     "shareNetLabel": "After refunds",
+    "shareNetAfterFeeLabel": "After refunds and Usha's fee",
     "shareNetSub": "including VAT",
     "shareVatLabel": "VAT",
     "shareVatSub": "{rate} %, extracted from the price",

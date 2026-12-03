@@ -30,12 +30,32 @@ export interface SplitInput {
   vatRate: number;
   /** Partnerns andel i procent av underlaget, t.ex. 50. */
   partnerPercent: number;
+  /**
+   * Ushas provision (och ev. serviceavgift) på kvällen. Dras av före momsen
+   * och delningen, se feeBeforeSplit. Utelämnad = 0.
+   */
+  platformFeeOre?: number;
+}
+
+/**
+ * Från och med det här datumet dras plattformens avgift innan intäkten delas
+ * med partnern (Pablo 2026-12-03: "den ska dras innan delning med Bacchi").
+ * Kvällar före datumet räknas som förut, utan avdrag, så att redan gjorda
+ * utbetalningar inte ger upphov till kompletteringar eller skulder.
+ */
+export const FEE_BEFORE_SPLIT_FROM = "2026-12-03";
+
+/** Ska avgiften dras före delningen för en kväll med det här datumet? */
+export function feeBeforeSplit(eventDate: string | null | undefined): boolean {
+  return !!eventDate && /^\d{4}-\d{2}-\d{2}/.test(eventDate) && eventDate.slice(0, 10) >= FEE_BEFORE_SPLIT_FROM;
 }
 
 export interface Split {
   grossOre: number;
   refundedOre: number;
-  /** Kvar efter återbetalningar, inklusive moms. */
+  /** Plattformens avgift som drogs av före delningen. */
+  platformFeeOre: number;
+  /** Kvar efter återbetalningar och avgift, inklusive moms. */
   netInclVatOre: number;
   /** Momsen som ligger i netInclVatOre. */
   vatOre: number;
@@ -58,11 +78,13 @@ export interface Split {
 export function splitEventRevenue(input: SplitInput): Split {
   const { grossOre, vatRate, partnerPercent } = input;
   const refundedOre = input.refundedOre ?? 0;
+  const platformFeeOre = input.platformFeeOre ?? 0;
 
   if (!Number.isFinite(grossOre) || grossOre < 0) {
     throw new Error("grossOre måste vara ett tal ≥ 0");
   }
   if (refundedOre < 0) throw new Error("refundedOre kan inte vara negativt");
+  if (!Number.isFinite(platformFeeOre) || platformFeeOre < 0) throw new Error("platformFeeOre kan inte vara negativt");
   if (vatRate < 0 || vatRate >= 1) throw new Error("vatRate anges som decimal, t.ex. 0.25");
   if (partnerPercent < 0 || partnerPercent > 100) {
     throw new Error("partnerPercent måste ligga mellan 0 och 100");
@@ -70,7 +92,7 @@ export function splitEventRevenue(input: SplitInput): Split {
 
   // Fler återbetalningar än intäkter ska inte ge negativt underlag och därmed
   // en överföring åt fel håll. Golvet är noll.
-  const netInclVatOre = Math.max(0, grossOre - refundedOre);
+  const netInclVatOre = Math.max(0, grossOre - refundedOre - platformFeeOre);
 
   // Priset innehåller momsen: 125 kr med 25 % moms är 100 kr netto och 25 kr moms.
   const vatOre = Math.round(netInclVatOre * (vatRate / (1 + vatRate)));
@@ -82,6 +104,7 @@ export function splitEventRevenue(input: SplitInput): Split {
   return {
     grossOre,
     refundedOre,
+    platformFeeOre,
     netInclVatOre,
     vatOre,
     basisOre,

@@ -110,3 +110,33 @@ describe("formatOre", () => {
     expect(formatOre(1)).toBe("0,01 kr");
   });
 });
+
+describe("avgiften före delningen (från 2026-12-03)", () => {
+  it("drar avgiften före moms och delning", async () => {
+    const { splitEventRevenue } = await import("../split");
+    // 10 biljetter à 120 kr, avgift 7,70 kr/biljett, 6 % moms, 50/50.
+    const s = splitEventRevenue({ grossOre: 120000, platformFeeOre: 7700, vatRate: 0.06, partnerPercent: 50 });
+    expect(s.netInclVatOre).toBe(112300);
+    expect(s.platformFeeOre).toBe(7700);
+    expect(s.partnerOre + s.organiserOre).toBe(s.basisOre);
+    expect(s.partnerOre).toBe(Math.floor((112300 - Math.round(112300 * (0.06 / 1.06))) / 2));
+  });
+  it("utan avgift blir allt som förut", async () => {
+    const { splitEventRevenue } = await import("../split");
+    const a = splitEventRevenue({ grossOre: 120000, vatRate: 0.06, partnerPercent: 50 });
+    expect(a.platformFeeOre).toBe(0);
+    expect(a.netInclVatOre).toBe(120000);
+  });
+  it("gäller kvällar från och med 2026-12-03, inte före", async () => {
+    const { feeBeforeSplit } = await import("../split");
+    expect(feeBeforeSplit("2026-12-01")).toBe(false);
+    expect(feeBeforeSplit("2026-12-03")).toBe(true);
+    expect(feeBeforeSplit("2026-12-08")).toBe(true);
+    expect(feeBeforeSplit(null)).toBe(false);
+    expect(feeBeforeSplit("")).toBe(false);
+  });
+  it("vägrar negativ avgift", async () => {
+    const { splitEventRevenue } = await import("../split");
+    expect(() => splitEventRevenue({ grossOre: 100, platformFeeOre: -1, vatRate: 0.06, partnerPercent: 50 })).toThrow();
+  });
+});

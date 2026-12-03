@@ -2983,6 +2983,7 @@
     "footer": "El pago se realiza a tu cuenta de Stripe conectada. Stripe descuenta su comisión de procesamiento directamente en el pago, por lo que el importe abonado puede ser algo inferior al neto anterior. Las entradas gratuitas no se incluyen.",
     "shareHeading": "Reparto con {partner}",
     "shareNetLabel": "Después de reembolsos",
+    "shareNetAfterFeeLabel": "Después de reembolsos y la comisión de Usha",
     "shareNetSub": "IVA incluido",
     "shareVatLabel": "IVA",
     "shareVatSub": "{rate} %, extraído del precio",
