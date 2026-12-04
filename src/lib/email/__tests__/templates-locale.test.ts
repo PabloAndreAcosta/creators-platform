@@ -71,6 +71,16 @@ function templates(t: Translate, locale: Locale) {
       customerName: "Pau", serviceName: "Salsa 101", scheduledAt: WHEN,
       creatorName: "Joy Nation", location: "Hornsberg", variant: "day" as const, t, locale,
     }),
+    BookingReminderTheme: createElement(BookingReminder, {
+      customerName: "Pau", serviceName: "The Lab", scheduledAt: WHEN,
+      creatorName: "Joy Nation", location: "Hornsberg", variant: "day" as const,
+      theme: "Fundamentala principer för dips och tricks", t, locale,
+    }),
+    BookingReminderCheckin: createElement(BookingReminder, {
+      customerName: "Pau", serviceName: "Salsa 101", scheduledAt: WHEN,
+      creatorName: "Joy Nation", location: "Hornsberg", variant: "soon" as const,
+      checkinPath: "/biljett/00000000-0000-4000-8000-000000000001?checkin=1", t, locale,
+    }),
     CreatorEventAnnouncement: createElement(CreatorEventAnnouncement, {
       followerName: "Pau", creatorName: "Joy Nation", eventTitle: "Sparkle Day Party",
       eventDate: WHEN, location: "Hornsberg", eventUrl: "https://usha.se/listing/1", t, locale,
@@ -220,6 +230,7 @@ describe("email templates render in the reader's language", () => {
         getSwishPendingSubject(t, "Salsa 101", 130),
         getBookingReminderSubject(t, "Salsa 101", "soon"),
         getBookingReminderSubject(t, "Salsa 101", "day"),
+        getBookingReminderSubject(t, "Salsa 101", "soon", true),
         getCreatorEventSubject(t, "Joy", "Sparkle"),
         getCreatorEventSubject(t, "Joy", "Sparkle", 8),
         getVenueResponseSubject(t, "Bacchi Syre", "Sparkle", true),

@@ -37,6 +37,10 @@ export type NotificationType =
   | 'volunteer_approved'
   // Passet börjar: checka in dig själv, annars räknas det som uteblivet.
   | 'volunteer_checkin'
+  // Godkänd men inget pass valt på en kväll i dag med lediga pass.
+  | 'volunteer_choose_shift'
+  // Gästens incheckning har öppnat (start − 30 min): "Checka in nu" leder till biljetten.
+  | 'ticket_checkin'
   // Avtal: skickat till mig att signera, signerat av motparten, avböjt, tillbakadraget.
   | 'agreement_sent'
   | 'agreement_signed'

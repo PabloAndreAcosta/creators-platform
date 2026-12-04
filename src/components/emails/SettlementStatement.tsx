@@ -2,10 +2,13 @@ import type { Locale } from '@/i18n/config';
 import type { Translate } from '@/lib/i18n/server';
 import { formatEmailDate, formatSek } from '@/lib/email/i18n';
 import type { MonthlyStatement } from '@/lib/settlements/monthly-statement';
+import type { SelfInvoice } from '@/lib/settlements/self-invoice';
 
 interface SettlementStatementProps {
   partnerName: string;
   statement: MonthlyStatement;
+  /** Självfaktura för Swish-andelen via Stripe (bakom flagga). */
+  selfInvoice?: SelfInvoice;
   /** Translator for the `emails` namespace, in the recipient's language. */
   t: Translate;
   locale: Locale;
@@ -31,7 +34,7 @@ export function getSettlementStatementSubject(t: Translate, partnerName: string,
 const cell = { fontSize: 13, color: '#fafaf9', padding: '8px 0', borderBottom: '1px solid #1f1f23' } as const;
 const head = { fontSize: 11, color: '#6b6b6b', padding: '8px 0', borderBottom: '1px solid #1f1f23', textTransform: 'uppercase' as const };
 
-export default function SettlementStatement({ partnerName, statement, t, locale }: SettlementStatementProps) {
+export default function SettlementStatement({ partnerName, statement, selfInvoice, t, locale }: SettlementStatementProps) {
   const { rows, earlier, totals } = statement;
   const anyPending = rows.some((r) => r.pending);
   const sum = (label: string, value: string, strong = false) => (
@@ -107,7 +110,9 @@ export default function SettlementStatement({ partnerName, statement, t, locale 
                                     {sum(t('statementTotalShare'), kr(totals.dueOre))}
                                     {sum(t('statementTotalPaid'), kr(totals.paidOre), true)}
                                     {totals.swishGrossOre > 0 && sum(t('statementTotalSwish'), kr(totals.swishGrossOre))}
-                                    {totals.swishGrossOre > 0 && sum(t('statementTotalSwishShare'), kr(totals.swishDueOre), true)}
+                                    {totals.swishGrossOre > 0 && totals.swishPaidOre > 0 && sum(t('statementTotalSwishStripe'), kr(totals.swishPaidOre), true)}
+                                    {totals.swishGrossOre > 0 && totals.swishPendingOre > 0 && sum(t('statementTotalSwishStripePending'), kr(totals.swishPendingOre))}
+                                    {totals.swishGrossOre > 0 && (totals.swishBankOre > 0 || totals.swishPaidOre + totals.swishPendingOre === 0) && sum(t('statementTotalSwishShare'), kr(totals.swishBankOre), true)}
                                   </tbody>
                                 </table>
                               </td>
@@ -134,8 +139,11 @@ export default function SettlementStatement({ partnerName, statement, t, locale 
                         )}
 
                         {totals.swishGrossOre > 0 && (
-                          <p style={{ fontSize: 13, color: '#6b6b6b', margin: '0 0 12px', lineHeight: 1.6 }}>{t('statementSwishNote')}</p>
+                          <p style={{ fontSize: 13, color: '#6b6b6b', margin: '0 0 12px', lineHeight: 1.6 }}>
+                            {totals.swishPaidOre + totals.swishPendingOre > 0 ? t('statementSwishStripeNote') : t('statementSwishNote')}
+                          </p>
                         )}
+                        {selfInvoice && <SelfInvoiceBlock invoice={selfInvoice} t={t} locale={locale} />}
                         {anyPending && (
                           <p style={{ fontSize: 13, color: '#6b6b6b', margin: '0 0 12px', lineHeight: 1.6 }}>{t('statementPendingNote')}</p>
                         )}
@@ -155,5 +163,70 @@ export default function SettlementStatement({ partnerName, statement, t, locale 
         </table>
       </body>
     </html>
+  );
+}
+
+/** Självfakturan som eget block i mejlet. Fälten enligt juristens lista. */
+function SelfInvoiceBlock({ invoice, t, locale }: { invoice: SelfInvoice; t: Translate; locale: Locale }) {
+  const line = (label: string, value: string) => (
+    <tr>
+      <td style={{ fontSize: 12, color: '#6b6b6b', padding: '3px 8px 3px 0', verticalAlign: 'top' }}>{label}</td>
+      <td style={{ fontSize: 12, color: '#fafaf9', padding: '3px 0' }}>{value}</td>
+    </tr>
+  );
+  const rate = invoice.vatRate != null ? `${Math.round(invoice.vatRate * 100)} %` : '';
+  return (
+    <table width="100%" cellPadding={0} cellSpacing={0} style={{ margin: '8px 0 24px', border: '1px solid #1f1f23', borderRadius: 12 }}>
+      <tbody>
+        <tr>
+          <td style={{ padding: '16px' }}>
+            <p style={{ fontSize: 15, fontWeight: 700, color: '#c8a445', margin: '0 0 4px' }}>{invoice.marking}</p>
+            <p style={{ fontSize: 12, color: '#6b6b6b', margin: '0 0 12px' }}>{t('selfInvoiceIntro')}</p>
+            <table width="100%" cellPadding={0} cellSpacing={0}>
+              <tbody>
+                {line(t('selfInvoiceNumber'), invoice.number)}
+                {line(t('selfInvoiceDate'), invoice.issueDate)}
+                {line(t('selfInvoicePeriod'), formatPeriod(invoice.period, locale))}
+                {line(t('selfInvoiceSeller'), `${invoice.seller.name}, ${invoice.seller.address}, ${t('selfInvoiceVatNo')} ${invoice.seller.vatNumber}`)}
+                {line(t('selfInvoiceBuyer'), `${invoice.buyer.name} (${invoice.buyer.orgNumber}), ${invoice.buyer.address}, ${t('selfInvoiceVatNo')} ${invoice.buyer.vatNumber}`)}
+                {invoice.agreement && line(t('selfInvoiceAgreement'), invoice.agreement.date ? `${invoice.agreement.reference} (${invoice.agreement.date})` : invoice.agreement.reference)}
+              </tbody>
+            </table>
+            <table width="100%" cellPadding={0} cellSpacing={0} style={{ marginTop: 12, borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <td style={head}>{t('statementColDate')}</td>
+                  <td style={head}>{t('selfInvoiceColService')}</td>
+                  <td style={{ ...head, textAlign: 'right' }}>{t('selfInvoiceColExcl')}</td>
+                  <td style={{ ...head, textAlign: 'right' }}>{t('selfInvoiceColVat')}</td>
+                </tr>
+              </thead>
+              <tbody>
+                {invoice.lines.map((l) => (
+                  <tr key={l.eventDate + l.description}>
+                    <td style={{ ...cell, whiteSpace: 'nowrap', paddingRight: 8 }}>{formatDay(l.eventDate, locale)}</td>
+                    <td style={cell}>{l.description}<br /><span style={{ fontSize: 11, color: '#6b6b6b' }}>{l.transferIds.join(', ')}</span></td>
+                    <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>{kr(l.exclVatOre)}</td>
+                    <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>{kr(l.vatOre)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <table width="100%" cellPadding={0} cellSpacing={0} style={{ marginTop: 8 }}>
+              <tbody>
+                {line(t('selfInvoiceTotalExcl'), kr(invoice.totals.exclVatOre))}
+                {invoice.exemptionReference
+                  ? line(t('selfInvoiceExempt'), invoice.exemptionReference)
+                  : line(t('selfInvoiceVatLine', { rate }), kr(invoice.totals.vatOre))}
+                {line(t('selfInvoiceTotal'), kr(invoice.totals.totalOre))}
+                {line(t('selfInvoicePaid'), kr(invoice.totals.paidOre))}
+                {line(t('selfInvoiceRemaining'), kr(invoice.totals.remainingOre))}
+              </tbody>
+            </table>
+            <p style={{ fontSize: 12, color: '#6b6b6b', margin: '12px 0 0', lineHeight: 1.6 }}>{t('selfInvoiceObjection', { days: invoice.objectionDays })}</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   );
 }

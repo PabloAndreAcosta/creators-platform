@@ -19,7 +19,6 @@ import { normalizeEmail } from '@/lib/email/normalize';
 import { stockholmLocalToUtcISO } from '@/lib/time';
 import { getTranslations } from 'next-intl/server';
 import {
-  calculateDiscountedPrice,
   getCreatorCommissionRate, platformCommissionOre,
 } from "@/lib/stripe/commission";
 import { isGoldExclusive } from '@/lib/listings/early-bird';
@@ -59,15 +58,6 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-
-    // Get user's tier from profile
-    const { data: userProfile } = await supabase
-      .from('profiles')
-      .select('tier')
-      .eq('id', user.id)
-      .single();
-
-    const userTier = userProfile?.tier ?? null;
 
     // Get listing details
     const { data: listing, error: listingError } = await supabase
@@ -298,15 +288,17 @@ export async function POST(req: NextRequest) {
 
     // Calculate pricing — the ticket type's price, else the early-bird price.
     const originalPrice = effectivePrice;
-    const discountedPrice = calculateDiscountedPrice(originalPrice, userTier);
-    const amountInOre = Math.round(discountedPrice * 100);
+    const amountInOre = Math.round(originalPrice * 100);
     const commissionRate = getCreatorCommissionRate(
       creator.tier ?? 'gratis',
       (creator as { creator_subcategory?: string | null }).creator_subcategory ?? null
     );
-    // Ushas egna arrangemang (usha_principal) bär ingen provision: pengarna är
-    // redan Ushas, och en avgift mot sig själv hade bara skräpat ner avräkningen.
-    const applicationFee = flow === "usha_principal" ? 0 : platformCommissionOre(amountInOre, 1); // per biljett, se * qty nedan
+    // Provisionen räknas även på Ushas egna arrangemang (Pablo 2026-12-03):
+    // plattformen tar alltid ut de avgifter som är satta. För usha_principal
+    // går inget till Stripe (buildConnectPaymentIntentData hoppar över avgiften
+    // när pengarna redan ligger på Ushas konto), men beloppet bokförs på
+    // bokningen så att plattformens intäkt syns i avräkning och statistik.
+    const applicationFee = platformCommissionOre(amountInOre, 1); // per biljett, se * qty nedan
     // OBS: applicationFee räknas per biljett på ordinarie pris nedan, och
     // avdraget dras från Ushas egen del i slutänden (se creditOre).
 
@@ -438,7 +430,7 @@ export async function POST(req: NextRequest) {
           userId: user.id,
           creatorId: listing.user_id,
           originalPrice: String(originalPrice),
-          discountedPrice: String(discountedPrice),
+          discountedPrice: String(originalPrice),
           serviceFeeOre: String(serviceFee),
           serviceFeeMode: feeMode,
           platformFeeOre: String(Math.max(0, applicationFee * qty + serviceFee - creditOre)),

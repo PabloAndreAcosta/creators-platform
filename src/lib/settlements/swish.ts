@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { aggregateEventBookings } from "./aggregate";
-import { splitEventRevenue } from "./split";
+import { feeBeforeSplit, splitEventRevenue } from "./split";
 
 /**
  * Swish-försäljningen i avräkningen.
@@ -16,9 +16,11 @@ export interface SwishTotals {
   tickets: number;
   grossOre: number;
   refundedOre: number;
+  /** Ushas avgift på Swish-köpen. Saknas på äldre underlag = 0. */
+  platformFeeOre?: number;
 }
 
-export const EMPTY_SWISH: SwishTotals = { tickets: 0, grossOre: 0, refundedOre: 0 };
+export const EMPTY_SWISH: SwishTotals = { tickets: 0, grossOre: 0, refundedOre: 0, platformFeeOre: 0 };
 
 export async function swishTotalsByListing(
   db: SupabaseClient,
@@ -40,13 +42,22 @@ export async function swishTotalsByListing(
   }
   for (const [id, rows] of byListing) {
     const t = aggregateEventBookings(rows, 0);
-    out.set(id, { tickets: t.ticketsSold, grossOre: t.grossOre, refundedOre: t.refundedOre });
+    out.set(id, { tickets: t.ticketsSold, grossOre: t.grossOre, refundedOre: t.refundedOre, platformFeeOre: t.platformFeeOre });
   }
   return out;
 }
 
-/** Partnerns andel av Swish-försäljningen, räknad exakt som kortdelen. */
-export function swishPartnerShareOre(totals: SwishTotals, vatRate: number, partnerPercent: number): number {
+/**
+ * Partnerns andel av Swish-försäljningen, räknad exakt som kortdelen — även
+ * avgiften dras före delningen för kvällar från FEE_BEFORE_SPLIT_FROM.
+ */
+export function swishPartnerShareOre(
+  totals: SwishTotals,
+  vatRate: number,
+  partnerPercent: number,
+  eventDate?: string | null,
+): number {
   if (totals.grossOre - totals.refundedOre <= 0) return 0;
-  return splitEventRevenue({ grossOre: totals.grossOre, refundedOre: totals.refundedOre, vatRate, partnerPercent }).partnerOre;
+  const platformFeeOre = feeBeforeSplit(eventDate) ? (totals.platformFeeOre ?? 0) : 0;
+  return splitEventRevenue({ grossOre: totals.grossOre, refundedOre: totals.refundedOre, platformFeeOre, vatRate, partnerPercent }).partnerOre;
 }

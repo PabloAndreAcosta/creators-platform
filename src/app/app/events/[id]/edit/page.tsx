@@ -8,6 +8,7 @@ import { Users, Radio, ScanLine, BarChart3, Receipt, Mail, Ticket, QrCode } from
 import EventForm from "../../event-form";
 import { updateEvent } from "../../actions";
 import { getTranslations } from "next-intl/server";
+import { fetchListingTheme } from "@/lib/listings/theme";
 
 export default async function EditEventPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -65,7 +66,7 @@ export default async function EditEventPage(props: { params: Promise<{ id: strin
     };
   });
 
-  const venues = await listVenueOptions();
+  const [venues, theme] = await Promise.all([listVenueOptions(), fetchListingTheme(admin, event.id)]);
 
   const action = updateEvent.bind(null, event.id);
 
@@ -111,7 +112,7 @@ export default async function EditEventPage(props: { params: Promise<{ id: strin
           ))}
         </nav>
       </div>
-      <EventForm event={{ ...event, ticketTypes: ticketTypeRows }} action={action} userId={user.id} venues={venues} />
+      <EventForm event={{ ...event, ...theme, ticketTypes: ticketTypeRows }} action={action} userId={user.id} venues={venues} />
     </>
   );
 }

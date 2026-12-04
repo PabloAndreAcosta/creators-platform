@@ -3,6 +3,7 @@ import { createNotification } from "@/lib/notifications/create";
 import { sendBookingConfirmationEmail } from "@/lib/email/send-booking";
 import { stockholmLocalToUtcISO } from "@/lib/time";
 import { eveningInProgress } from "@/lib/tickets/evening";
+import { receiptVat } from "@/lib/receipt/vat";
 
 /**
  * Att avgöra ett vilande Swish-köp — EN funktion för alla vägar dit.
@@ -33,10 +34,12 @@ export interface SwishListing {
   event_end_time: string | null;
   event_location: string | null;
   organizer_name: string | null;
+  /** Momssatsen för kvittot (numeric kan komma som text). null = 25 %. */
+  vat_rate?: number | string | null;
 }
 
 export const SWISH_LISTING_SELECT =
-  "id, user_id, title, event_date, event_time, event_end_time, event_location, organizer_name";
+  "id, user_id, title, event_date, event_time, event_end_time, event_location, organizer_name, vat_rate";
 
 export type SwishDecisionResult =
   | { ok: true; status: "confirmed"; checkedIn: boolean; emailed: boolean }
@@ -135,6 +138,7 @@ export async function decideSwishBooking(admin: SupabaseClient, opts: DecideSwis
       bookingId: booking.id,
       seller: { name: owner?.company_name || owner?.full_name || "Usha AB", orgNumber: owner?.org_number ?? undefined },
       amountOre: booking.amount_paid ?? undefined,
+      vat: receiptVat(booking.amount_paid, listing.vat_rate),
       customerId: booking.customer_id ?? undefined,
     }).catch((e) => console.error("Swish confirm email failed:", e));
   }

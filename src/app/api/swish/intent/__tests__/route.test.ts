@@ -112,10 +112,10 @@ import { notifyEntranceSwishRequest } from "@/lib/notifications/event-owner";
 const LISTING = "11111111-1111-4111-8111-111111111111";
 const TT = "22222222-2222-4222-8222-222222222222";
 
-function req(body: Record<string, unknown>) {
+function req(body: Record<string, unknown>, cookie?: string) {
   return new NextRequest("https://usha.se/api/swish/intent", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
     body: JSON.stringify({ listingId: LISTING, email: "gast@example.com", ...body }),
   });
 }
@@ -269,6 +269,43 @@ describe("POST /api/swish/intent — notisen till dörren", () => {
     await POST(req({}));
     await POST(req({}));
     expect(notifyEntranceSwishRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POST /api/swish/intent — kanalen (usha_utm)", () => {
+  const own = () => db.bookings.find((b) => b.guest_email === "gast@example.com") as unknown as Record<string, unknown>;
+
+  it("skriver kanalen på bokningen redan när den skapas", async () => {
+    // Som middleware.ts sätter den efter usha.se/thelab/insta.
+    const res = await POST(req({}, "usha_utm=source%3Aig%7Cmedium%3Asocial%7Ccampaign%3Athelab"));
+    expect(res.status).toBe(200);
+    expect(own()).toMatchObject({
+      status: "pending",
+      payment_method: "swish",
+      utm_source: "ig",
+      utm_medium: "social",
+      utm_campaign: "thelab",
+      utm_content: null,
+    });
+  });
+
+  it("ingen cookie: inga utm-fält, köpet går igenom som förut", async () => {
+    const res = await POST(req({}));
+    expect(res.status).toBe(200);
+    expect(Object.keys(own()).filter((k) => k.startsWith("utm_"))).toEqual([]);
+  });
+
+  it("ogiltiga värden i cookien kastas, som i Stripe-vägen", async () => {
+    await POST(req({}, "usha_utm=source%3AIG%7Cmedium%3A%3Cscript%3E"));
+    expect(own()).toMatchObject({ utm_source: "ig", utm_medium: null });
+  });
+
+  it("avbrutet köp (platserna tog slut) bär kanalen men avbokas och räknas inte", async () => {
+    db.listing.tickets_sold = 9;
+    db.racer = { ...pendingRow(9, 1), created_at: "2026-11-25T09:59:00.000Z" };
+    const res = await POST(req({ quantity: 1 }, "usha_utm=source%3Aig"));
+    expect(res.status).toBe(409);
+    expect(own()).toMatchObject({ status: "canceled", utm_source: "ig" });
   });
 });
 

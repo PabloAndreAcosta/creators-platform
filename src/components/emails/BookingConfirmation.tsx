@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { Translate } from "@/lib/i18n/server";
 import { formatEmailDate, formatSek } from "@/lib/email/i18n";
+import { formatOreAsSek, formatVatPercent, type ReceiptVat } from "@/lib/receipt/vat";
 
 interface BookingConfirmationProps {
   customerName: string;
@@ -27,6 +28,11 @@ interface BookingConfirmationProps {
    * kvittot, inte bara i villkoren (ARN 2023-17878; 2 kap. 2 § p. 10).
    */
   passValidUntil?: Date | null;
+  /**
+   * Momsen ur beloppet (receiptVat). Sätts av vägar utan eget Stripe-kvitto,
+   * i dag Swish. Utelämnad = ingen momsrad (Stripe-köpen har den på sitt kvitto).
+   */
+  vat?: ReceiptVat | null;
   /** Translator for the `emails` namespace, in the recipient's language. */
   t: Translate;
   locale: Locale;
@@ -60,6 +66,7 @@ export default function BookingConfirmation({
   seller,
   amountOre,
   passValidUntil,
+  vat,
   t,
   locale,
 }: BookingConfirmationProps) {
@@ -197,6 +204,16 @@ export default function BookingConfirmation({
                                         ? t("receiptAmount", { amount: formatSek(amountOre / 100) })
                                         : t("receiptFree")}
                                     </p>
+                                  )}
+                                  {vat && amountOre != null && amountOre > 0 && (
+                                    <>
+                                      <p style={{ fontSize: 13, color: "#fafaf9", margin: "0 0 4px" }}>
+                                        {t("receiptVat", { rate: formatVatPercent(vat.rate), amount: formatOreAsSek(vat.vatOre) })}
+                                      </p>
+                                      <p style={{ fontSize: 13, color: "#a1a1a1", margin: "0 0 4px" }}>
+                                        {t("receiptNet", { amount: formatOreAsSek(vat.netOre) })}
+                                      </p>
+                                    </>
                                   )}
                                   {seller.vatNote && (
                                     <p style={{ fontSize: 12, color: "#6b6b6b", margin: 0 }}>

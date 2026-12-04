@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { platformCommissionOre } from "@/lib/stripe/commission";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canOperateEntrance } from "@/lib/scan-access";
@@ -6,6 +7,7 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit";
 import { getSwishNumber } from "@/lib/swish/config";
 import { sendBookingConfirmationEmail } from "@/lib/email/send-booking";
 import { stockholmLocalToUtcISO } from "@/lib/time";
+import { receiptVat } from "@/lib/receipt/vat";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const admin = createAdminClient();
   const { data: listing } = await admin
     .from("listings")
-    .select("id, user_id, title, price, event_date, event_time, event_end_time, event_location, organizer_name")
+    .select("id, user_id, title, price, event_date, event_time, event_end_time, event_location, organizer_name, vat_rate")
     .eq("id", listingId)
     .maybeSingle();
   if (!listing) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -86,7 +88,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       booking_type: "ticket",
       payment_method: "swish",
       amount_paid: amountOre,
-      platform_fee_amount: 0,
+      // Samma provision som kortkassan, även på Ushas egna kvällar (Pablo 2026-12-03).
+      platform_fee_amount: platformCommissionOre(Math.round(unit * 100), guestCount),
       guest_count: guestCount,
       ticket_type_id: ticketType?.id ?? null,
       ticket_type_name: ticketType?.name ?? null,
@@ -118,6 +121,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       bookingId: booking.id,
       seller: { name: owner.company_name || owner.full_name || "Usha AB", orgNumber: owner.org_number ?? undefined },
       amountOre,
+      vat: receiptVat(amountOre, listing.vat_rate),
     }).catch((e) => console.error("Swish confirmation email failed:", e));
   }
 

@@ -11,6 +11,12 @@ import {
 } from "@/lib/settlements/monthly-statement";
 import { sendSettlementStatementEmail } from "@/lib/email/send-settlement-statement";
 import { swishPartnerShareOre, swishTotalsByListing } from "@/lib/settlements/swish";
+import { isMissingTable, swishPayoutsEnabled, swishSelfInvoiceEnabled, withVatOnTop } from "@/lib/settlements/swish-payout";
+import { vatOnTopRates } from "@/lib/settlements/run-swish-payouts";
+import type { SelfInvoice } from "@/lib/settlements/self-invoice";
+import { eveningsFromStatement, issueSelfInvoice } from "@/lib/settlements/self-invoice-store";
+import { getEmailIntl } from "@/lib/email/i18n";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient";
 
 /** Ushas ekonomilista — samma som övriga ekonomilarm, ägaren ingår. */
 function internalRecipients(): string[] {
@@ -148,7 +154,7 @@ export async function GET(req: NextRequest) {
     if (!sw) continue;
     p.swishTickets = sw.tickets;
     p.swishGrossOre = sw.grossOre - sw.refundedOre;
-    p.swishDueOre = swishPartnerShareOre(sw, p.vatRate, p.partnerPercent);
+    p.swishDueOre = swishPartnerShareOre(sw, p.vatRate, p.partnerPercent, p.eventDate);
   }
   // Kvällar med Swish men utan payout-rad (t.ex. bara Swish-försäljning):
   // en egen rad med noll i Stripe-delen, så att andelen ändå kommer med.
@@ -177,9 +183,53 @@ export async function GET(req: NextRequest) {
         paidAt: null, transferId: null,
         swishTickets: sw.tickets,
         swishGrossOre: sw.grossOre - sw.refundedOre,
-        swishDueOre: swishPartnerShareOre(sw, vatRate, partnerPercent),
+        swishDueOre: swishPartnerShareOre(sw, vatRate, partnerPercent, l?.event_date),
       });
     }
+  }
+
+  // Den del av Swish-andelen som gått via Stripe (event_settlement_swish_payouts).
+  // Saknas tabellen (migrationen inte körd) visas allt "via bank" som förut.
+  // Läses även när flaggan är av, så att redan betalda rader aldrig redovisas
+  // som "via bank" och betalas en gång till.
+  const swishPaid = new Map<string, { paid: number; pending: number; transfers: string[]; vatOnTop: number }>();
+  const swishIdsAll = [...new Set(payouts.filter((p) => (p.swishDueOre ?? 0) > 0).map((p) => p.listingId))];
+  if (swishIdsAll.length) {
+    const { data: swRows, error: swErr } = await db
+      .from("event_settlement_swish_payouts")
+      .select("listing_id, partner_profile_id, status, amount_ore, vat_on_top_ore, stripe_transfer_id")
+      .in("listing_id", swishIdsAll);
+    if (swErr && !isMissingTable(swErr)) throw swErr;
+    for (const r of swRows ?? []) {
+      const id = r.listing_id as string;
+      const cur = swishPaid.get(id) ?? { paid: 0, pending: 0, transfers: [], vatOnTop: 0 };
+      if (r.status === "paid") {
+        cur.paid += r.amount_ore as number;
+        cur.vatOnTop += (r.vat_on_top_ore as number | null) ?? 0;
+        if (r.stripe_transfer_id) cur.transfers.push(r.stripe_transfer_id as string);
+      } else if (r.status === "pending" || r.status === "failed") {
+        cur.pending += r.amount_ore as number;
+      }
+      swishPaid.set(id, cur);
+    }
+  }
+  // Moms ovanpå andelen (partnerinställning, Syre 25 % enligt Pablo
+  // 2026-12-04). Bara när Swish-utbetalningen är på — annars betalar Ludvig
+  // via bank som förut och underlaget ska se ut som förut.
+  if (swishPayoutsEnabled()) {
+    const onTop = await vatOnTopRates(db, [...new Set(payouts.map((p) => p.partnerId))]);
+    for (const p of payouts) {
+      const rate = onTop.get(p.partnerId);
+      if (rate && p.swishDueOre) p.swishDueOre = withVatOnTop(p.swishDueOre, rate).dueOre;
+    }
+  }
+  for (const p of payouts) {
+    const sp = swishPaid.get(p.listingId);
+    if (!sp) continue;
+    p.swishVatOnTopOre = sp.vatOnTop;
+    p.swishPaidOre = sp.paid;
+    p.swishPendingOre = sp.pending;
+    p.swishTransferIds = sp.transfers;
   }
 
   const partnerIds = [...new Set([...payouts.map((p) => p.partnerId), ...[...supps.values()].map((s) => s.partnerId)])];
@@ -206,12 +256,32 @@ export async function GET(req: NextRequest) {
     if (existing?.internal_sent_at && partnerTo.length === 0) continue; // väntar på adress, redan sagt till
 
     const toPartner = partnerTo.length > 0;
+
+    // Självfaktura för Swish-andelen som gått via Stripe. Bakom egen flagga
+    // (juristens krav), och bara när partnerns uppgifter är kompletta.
+    let selfInvoice: SelfInvoice | undefined;
+    if (swishSelfInvoiceEnabled() && statement.totals.paidOre + statement.totals.swishPaidOre > 0) {
+      const { t: et } = await getEmailIntl(await resolveRecipientLocale({ userId: partnerId }));
+      const res = await issueSelfInvoice(db, {
+        partnerId,
+        partnerName,
+        period,
+        issueDate: today,
+        totals: statement.totals,
+        evenings: eveningsFromStatement(statement),
+        t: et,
+      });
+      if (res.invoice) selfInvoice = res.invoice;
+      else console.warn(`[settlement-statements] självfaktura för ${partnerName} ${period} skapades inte: ${res.reason}`);
+    }
+
     await sendSettlementStatementEmail({
       to: toPartner ? partnerTo : internal,
       cc: toPartner ? internal : [],
       partnerId,
       partnerName,
       statement,
+      selfInvoice,
       replyTo: REPLY_TO,
     });
 
@@ -234,3 +304,4 @@ export async function GET(req: NextRequest) {
   console.log(`[settlement-statements] ${period}: ${JSON.stringify(results)}`);
   return NextResponse.json({ ok: true, period, results });
 }
+

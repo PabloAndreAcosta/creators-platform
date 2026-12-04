@@ -57,7 +57,7 @@ Sätt dem bara i **Production**. Preview delar produktionens nycklar och ska int
 
 ## Databas
 
-Migrationen `supabase/migrations/20261126120000_swish_handel.sql` skapar tabellen `swish_payment_requests`
+Migrationen `supabase/migrations/20261204200000_swish_handel.sql` skapar tabellen `swish_payment_requests`
 med RLS utan policyer, så att bara servern kommer åt den. **Den är inte körd.** Den kräver Pablos ja
 och måste köras innan flaggan slås på.
 

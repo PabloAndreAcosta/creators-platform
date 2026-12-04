@@ -46,10 +46,16 @@ function isUUID(s: string) {
  */
 export default async function GuestTicketPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ checkin?: string | string[] }>;
 }) {
   const { id } = await params;
+  // ?checkin=1: gästen kom från påminnelsen ("Checka in nu"). Sidan checkar
+  // ALDRIG in av att öppnas — förhandsvisningar i mejlklienter öppnar länkar.
+  // Den lyfter bara fram knappen, eller säger varför den inte finns.
+  const fromReminder = (await searchParams)?.checkin === "1";
   if (!isUUID(id)) notFound();
 
   const t = await getTranslations("ticketPage");
@@ -395,8 +401,12 @@ export default async function GuestTicketPage({
               labels={{ title: ts("liveTitle", { time: "{time}" }), hint: ts("liveHint"), now: ts("liveNow"), colorLabel: ts("colorLabel") }}
             />
           )}
+          {canSelfCheckin && fromReminder && (
+            <p className="text-center text-sm font-medium">{ts("fromReminderLead")}</p>
+          )}
           {canSelfCheckin && (
             <SelfCheckinButton
+              autoFocus={fromReminder}
               bookingId={booking.id}
               attendees={isMulti ? attendeeQrs.map((a) => ({ id: a.id, label: a.label, checkedIn: a.checkedIn })) : undefined}
               labels={{
@@ -412,6 +422,11 @@ export default async function GuestTicketPage({
           {!showLive && !canSelfCheckin && paid && !canceled && checkinWindow.state === "before" && (
             <p className="rounded-xl border border-green-600/30 bg-green-600/10 p-3 text-center text-xs leading-relaxed text-[var(--usha-muted)]">
               {opensToday && opensAtLabel ? ts("opensAt", { time: opensAtLabel }) : ts("hint")}
+            </p>
+          )}
+          {fromReminder && !showLive && paid && !canceled && checkinWindow.state === "closed" && (
+            <p className="rounded-xl border border-[var(--usha-border)] p-3 text-center text-xs leading-relaxed text-[var(--usha-muted)]">
+              {ts("eveningOver")}
             </p>
           )}
 

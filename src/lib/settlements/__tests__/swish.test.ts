@@ -50,3 +50,13 @@ describe("avräkning: Swish utanför Stripe", () => {
     expect(lines[2].endsWith(";390,00;183,96")).toBe(true);
   });
 });
+
+describe("Swish: avgiften före delningen", () => {
+  it("drar avgiften för kvällar från 2026-12-03 men inte före", () => {
+    const t = { tickets: 3, grossOre: 36000, refundedOre: 0, platformFeeOre: 2310 };
+    const fore = swishPartnerShareOre(t, 0.06, 50, "2026-12-01");
+    const efter = swishPartnerShareOre(t, 0.06, 50, "2026-12-08");
+    expect(fore).toBe(swishPartnerShareOre({ ...t, platformFeeOre: 0 }, 0.06, 50));
+    expect(efter).toBeLessThan(fore);
+  });
+});

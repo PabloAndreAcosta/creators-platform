@@ -21,6 +21,7 @@ import { isWasThere } from "@/lib/tickets/was-there";
 import { pickRegularOccurrence, pickWasThereOccurrence } from "@/lib/tickets/evening";
 import { splitBilingualDescription, buildPreviewDescription } from "@/lib/listings/description";
 import { buildTldr } from "@/lib/listings/tldr";
+import { fetchListingTheme, titleWithTheme } from "@/lib/listings/theme";
 import { buildMapsHref } from "@/lib/listings/maps";
 import { canReceivePayments } from "@/lib/payments/beta-gate";
 import { loadPayeeEligibility } from "@/lib/payments/load-payee";
@@ -191,7 +192,7 @@ const getListing = cache(async (slug: string, draftViewerId: string | null = nul
   // Värden, lokalen, seriens övriga kvällar och "fler produktioner" hänger
   // alla på listing men inte på varandra. De låg som fyra turer i följd mot
   // Supabase; nu är de ett steg. Det var den enskilt dyraste delen av sidan.
-  const [{ data: host }, { data: venue }, { data: moreDatesRows }, { data: moreRows }] = await Promise.all([
+  const [{ data: host }, { data: venue }, { data: moreDatesRows }, { data: moreRows }, theme] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, full_name, slug, avatar_url, bankid_verified_at, company_verified_at, cancellation_hours")
@@ -228,6 +229,9 @@ const getListing = cache(async (slug: string, draftViewerId: string | null = nul
       .or(`event_date.gte.${today},event_date.is.null`)
       .order("event_date", { ascending: true, nullsFirst: false })
       .limit(12),
+    // Kvällens tema i egen fråga: tål att migrationen inte är körd än. Ett
+    // utkast läses med service role, precis som raden ovan.
+    fetchListingTheme(isDraft ? createAdminClient() : supabase, listing.id),
   ]);
 
   // En lokal som gömt sin profil ska inte länkas fram av ett evenemang.
@@ -237,7 +241,7 @@ const getListing = cache(async (slug: string, draftViewerId: string | null = nul
     .filter((m) => !seriesSlug || m.series_slug !== seriesSlug)
     .slice(0, 3);
 
-  return { listing, host, venue: venueLink, more, moreDates: (moreDatesRows ?? []) as EventCard[], isDraft };
+  return { listing, host, venue: venueLink, more, moreDates: (moreDatesRows ?? []) as EventCard[], isDraft, theme };
 });
 
 async function getCrew(listingId: string) {
@@ -287,7 +291,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     return { title: "Event hittades inte", robots: { index: false } };
   }
 
-  const { listing, host } = data;
+  const { listing, host, theme } = data;
   const eventLocale = listing.content_language ?? (await getLocale());
   const t = await getTranslations({ locale: eventLocale, namespace: "eventPage" });
   const image = listing.image_url ?? FALLBACK_IMAGE;
@@ -315,25 +319,32 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       (listing as { tldr?: string | null }).tldr?.trim() || listing.description
     ) ||
     (host?.full_name ? t("metaDescriptionBy", { name: host.full_name }) : t("metaDescription"));
+  // Kvällens tema hör till rubriken i delningskortet: det är det som skiljer
+  // torsdagens The Lab från förra veckans när länken delas på Instagram.
+  // (openGraph slås inte ihop med layoutens, så alla fält står här.)
+  const shareTitle = titleWithTheme(listing.title, theme.theme);
+  const shareDescription = theme.theme
+    ? `${t("themeLabel")}: ${theme.theme}. ${description}`
+    : description;
 
   return {
-    title: t("metaTitle", { title: listing.title }),
-    description,
+    title: t("metaTitle", { title: shareTitle }),
+    description: shareDescription,
     // Kvällen bor på sin egen adress även när besökaren kom in via seriens
     // slug (som omdirigerar hit) eller via /listing/<id>. Utan canonical får
     // sökmotorn välja mellan tre adresser till samma innehåll.
     ...indexable(`/event/${listing.slug ?? listing.id}`),
     openGraph: {
-      title: listing.title,
-      description,
+      title: shareTitle,
+      description: shareDescription,
       url: `${appUrl}/event/${slug}`,
       type: "website",
       images: [{ url: image, width: 1200, height: 630, alt: listing.title }],
     },
     twitter: {
       card: "summary_large_image",
-      title: listing.title,
-      description,
+      title: shareTitle,
+      description: shareDescription,
       images: [image],
     },
   };
@@ -421,7 +432,7 @@ export default async function EventPage(props: Params) {
     notFound();
   }
 
-  const { listing, host, venue, more, moreDates, isDraft } = data;
+  const { listing, host, venue, more, moreDates, isDraft, theme } = data;
 
   // Klippkort på serien ("5 kvällar") säljs som ett alternativ bredvid
   // kvällens biljetter. Kortet är en egen annons (package) kopplad till en
@@ -857,6 +868,21 @@ export default async function EventPage(props: Params) {
         <h1 className="text-3xl font-bold leading-tight text-[var(--usha-white)] sm:text-5xl">
           {listing.title}
         </h1>
+        {/* KVÄLLENS TEMA (2026-12-04). Teknikträningen på The Lab har ett
+            tema varje kväll, och det är det vi marknadsför. Därför direkt
+            under rubriken, före tid och plats. */}
+        {theme.theme && (
+          <div className="mt-4 rounded-xl border border-[var(--usha-gold)]/40 bg-[var(--usha-gold)]/10 px-4 py-3">
+            <p className="text-base font-semibold leading-snug text-[var(--usha-white)] [overflow-wrap:anywhere] sm:text-lg">
+              <span className="text-[var(--usha-gold)]">{t("themeLabel")}:</span> {theme.theme}
+            </p>
+            {theme.theme_description && (
+              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[var(--usha-muted)] [overflow-wrap:anywhere]">
+                {theme.theme_description}
+              </p>
+            )}
+          </div>
+        )}
         {(dateLabel || listing.event_location) && (
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--usha-muted)] sm:text-base">
             {/* Datumet är en länk till en kalenderpost. Den som bestämt sig
@@ -1165,10 +1191,21 @@ export default async function EventPage(props: Params) {
                   )}
                 </>
               )}
+              {/* Kontot lyfts fram (Pablo 2026-12-04): biljetter och klippkort
+                  samlas under Biljetter. Köp utan konto går fortfarande. */}
               {sale.buyable && !user && (
-                <p className="mt-3 text-center text-[11px] text-[var(--usha-muted)]">
-                  {t("noAccountNote")}
-                </p>
+                <div className="mt-3 text-center text-[11px] leading-relaxed text-[var(--usha-muted)]">
+                  <p>
+                    <Link
+                      href={`/signup?role=customer&next=${encodeURIComponent(`/event/${listing.slug ?? listing.id}`)}`}
+                      className="font-semibold text-[var(--usha-gold)] underline underline-offset-2"
+                    >
+                      {t("accountCtaLink")}
+                    </Link>{" "}
+                    {t("accountCtaNote")}
+                  </p>
+                  <p className="mt-1">{t("noAccountNote")}</p>
+                </div>
               )}
               {/* Arrangörens avbokningstid, så köparen vet villkoret före köpet. */}
               {sale.buyable && (
@@ -1387,7 +1424,7 @@ export default async function EventPage(props: Params) {
         <EventCardSection
           eyebrow={t("sameSeries")}
           heading={t("moreDates")}
-          viewAllHref={listing.series_slug ? `/series/${listing.series_slug}` : "/marketplace"}
+          viewAllHref={listing.series_slug ? `/series/${listing.series_slug}` : "/upplevelser"}
           viewAllLabel={tRoot("common.viewAll")}
           cards={prepareCards(moreDates)}
           fallbackLabel={t("production")}
@@ -1398,7 +1435,7 @@ export default async function EventPage(props: Params) {
         <EventCardSection
           eyebrow={t("discoverMore")}
           heading={t("moreProductions")}
-          viewAllHref="/marketplace"
+          viewAllHref="/upplevelser"
           viewAllLabel={tRoot("common.viewAll")}
           cards={prepareCards(more)}
           fallbackLabel={t("production")}
@@ -1441,7 +1478,7 @@ function EventCardSection({
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-[var(--usha-muted)]">{eyebrow}</p>
-            <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{heading}</h2>
+            <h2 className="usha-rise mt-1 text-2xl font-bold sm:text-3xl">{heading}</h2>
           </div>
           <Link
             href={viewAllHref}
@@ -1456,7 +1493,7 @@ function EventCardSection({
             <Link
               key={c.id}
               href={c.href}
-              className="group overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] transition hover:border-[var(--usha-gold)]/40"
+              className="usha-rise group overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] transition hover:border-[var(--usha-gold)]/40"
             >
               <div className="relative aspect-[1.91/1] bg-black">
                 {c.image ? (

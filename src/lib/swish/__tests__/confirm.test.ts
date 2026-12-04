@@ -98,6 +98,7 @@ beforeEach(() => {
       event_end_time: "23:00:00",
       event_location: "Bacchi",
       organizer_name: null,
+      vat_rate: "0.06",
     },
     { id: OTHER, user_id: "owner", title: "Annan", event_date: "2026-12-03", event_time: null, event_end_time: null, event_location: null, organizer_name: null },
   ];
@@ -158,6 +159,22 @@ describe("entry/swish/confirm — Bekräfta och Avvisa", () => {
     expect(db.rpc).toEqual([{ fn: "increment_tickets_sold", args: { p_listing: LISTING, p_n: 1, p_ticket_type: undefined } }]);
     expect(sendBookingConfirmationEmail).toHaveBeenCalledTimes(1);
     expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: "kund", titleKey: "swishConfirmedTitle" }));
+  });
+
+  it("Bekräfta: kvittot får momsen ur kvällens sats (130 kr @ 6 % → 7,36 kr)", async () => {
+    await call({ action: "confirm" });
+    expect(sendBookingConfirmationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ amountOre: 13000, vat: { rate: 0.06, vatOre: 736, netOre: 12264 } })
+    );
+  });
+
+  it("Bekräfta: kväll utan egen sats får standardmoms 25 %", async () => {
+    db.listings[0].vat_rate = null;
+    booking().amount_paid = 12000;
+    await call({ action: "confirm" });
+    expect(sendBookingConfirmationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ amountOre: 12000, vat: { rate: 0.25, vatOre: 2400, netOre: 9600 } })
+    );
   });
 
   it("Bekräfta med Gästen står här: incheckad av den som bekräftade", async () => {
