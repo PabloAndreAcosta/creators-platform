@@ -23,6 +23,8 @@ interface SendBookingReminderParams {
    * självincheckningen är öppen när mejlet går (lib/bookings/soon-reminder.ts).
    */
   checkinPath?: string;
+  /** Kvällens tema (lib/listings/theme.ts), när kvällen har ett. */
+  theme?: string | null;
 }
 
 export async function sendBookingReminderEmail({
@@ -37,12 +39,13 @@ export async function sendBookingReminderEmail({
   variant = "day",
   customerId,
   checkinPath,
+  theme,
 }: SendBookingReminderParams): Promise<void> {
   try {
     const resend = getResend();
     const { t, locale } = await getEmailIntl(await resolveRecipientLocale({ userId: customerId, email: to }));
     const html = await renderEmailToHtml(
-      createElement(BookingReminder, { customerName, serviceName, scheduledAt, creatorName, location, variant, checkinPath, t, locale })
+      createElement(BookingReminder, { customerName, serviceName, scheduledAt, creatorName, location, variant, checkinPath, theme, t, locale })
     );
 
     const ics = buildBookingIcs({

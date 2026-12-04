@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/cron/auth";
 import { createClient } from "@supabase/supabase-js";
 import { sendBookingReminderEmail } from "@/lib/email/send-booking-reminder";
+import { fetchListingTheme } from "@/lib/listings/theme";
 import { shouldSendEmail } from "@/lib/email/check-preferences";
 import { createNotification } from "@/lib/notifications/create";
 import { checkinLink, soonReminderChannels, soonReminderDecision, soonReminderRange } from "@/lib/bookings/soon-reminder";
@@ -118,6 +119,7 @@ export async function GET(req: NextRequest) {
           durationMinutes: listing?.duration_minutes || undefined,
           variant: "soon",
           customerId: b.customer_id,
+          theme: (await fetchListingTheme(admin, b.listing_id)).theme,
           checkinPath: checkinUrl,
         });
       } catch (err) {
