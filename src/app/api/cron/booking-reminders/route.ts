@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/cron/auth";
 import { createClient } from "@supabase/supabase-js";
 import { sendBookingReminderEmail } from "@/lib/email/send-booking-reminder";
+import { fetchListingTheme } from "@/lib/listings/theme";
 import { shouldSendEmail } from "@/lib/email/check-preferences";
 import { sendPassExpiryReminders } from "@/lib/passes/expiry-reminders";
 
@@ -90,6 +91,7 @@ export async function GET(req: NextRequest) {
         bookingId: b.id,
         durationMinutes: listing?.duration_minutes || undefined,
         customerId: b.customer_id,
+        theme: (await fetchListingTheme(admin, b.listing_id)).theme,
       });
       await admin
         .from("bookings")

@@ -24,6 +24,7 @@ import { approvalScopeKey, cleanMessage, type ApprovalStatus } from "@/lib/taxi/
 import { assignmentRoute } from "@/lib/assignments/route";
 import { extendPassesForCanceledEvening } from "@/lib/passes/expiry-extension";
 import { eventPricesAllowed, isAllowedTicketPrice, minPriceError } from "@/lib/stripe/min-price";
+import { fetchListingTheme, parseThemeForm, saveListingTheme } from "@/lib/listings/theme";
 
 /** Får instruktören pengarna direkt (eget bolag / Ushas konto) i stället för lön? */
 function paidDirectly(p: { is_company?: boolean | null; company_verified_at?: string | null; is_usha_owned_seller?: boolean | null }) {
@@ -493,6 +494,13 @@ export async function createEvent(formData: FormData) {
 
   if (error || !created?.length) return { error: "Kunde inte skapa evenemanget. Försök igen." };
 
+  // Kvällens tema. Skapas en serie får alla datum samma tema; varje kväll
+  // redigeras sedan för sig. Egen skrivning (lib/listings/theme.ts).
+  const theme = parseThemeForm(formData);
+  if (theme.theme) {
+    await saveListingTheme(db, created.map((l) => l.id), theme);
+  }
+
   // Persist ticket types for every created occurrence.
   if (ticketTypes.length > 0) {
     for (const l of created) {
@@ -760,6 +768,18 @@ export async function updateEvent(id: string, formData: FormData) {
     .eq("id", id);
 
   if (error) return { error: "Kunde inte uppdatera evenemanget. Försök igen." };
+
+  // Kvällens tema, bara för den här kvällen (ett datum i en serie är en egen
+  // rad). Skrivs bara när något ändrats, så att en sparning utan tema inte
+  // rör kolumnen alls.
+  const theme = parseThemeForm(formData);
+  const prevTheme = await fetchListingTheme(admin, id);
+  if (
+    theme.theme !== prevTheme.theme ||
+    theme.theme_description !== prevTheme.theme_description
+  ) {
+    await saveListingTheme(admin, [id], theme);
+  }
 
   // Sync ticket types, preserving tickets_sold on surviving rows.
   await reconcileTicketTypes(admin, id, ticketTypes);

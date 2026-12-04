@@ -17,6 +17,8 @@ interface BookingReminderProps {
    * mejlklienter öppnar länkar); gästen trycker en gång till på biljetten.
    */
   checkinPath?: string;
+  /** Kvällens tema. Står direkt under kvällens namn när det finns. */
+  theme?: string | null;
   /** Translator for the `emails` namespace, in the recipient's language. */
   t: Translate;
   locale: Locale;
@@ -54,6 +56,7 @@ export default function BookingReminder({
   location,
   variant = "day",
   checkinPath,
+  theme,
   t,
   locale,
 }: BookingReminderProps) {
@@ -103,6 +106,11 @@ export default function BookingReminder({
                                 <p style={{ fontSize: 15, fontWeight: 600, color: "#c8a445", margin: "0 0 8px" }}>
                                   {serviceName}
                                 </p>
+                                {theme && (
+                                  <p style={{ fontSize: 14, fontWeight: 600, color: "#fafaf9", margin: "0 0 8px" }}>
+                                    {t("labelTheme", { value: theme })}
+                                  </p>
+                                )}
                                 <p style={{ fontSize: 13, color: "#fafaf9", margin: "0 0 4px" }}>
                                   {t("labelDate", { value: formatEmailDate(scheduledAt, locale, DATE_FORMAT) })}
                                 </p>

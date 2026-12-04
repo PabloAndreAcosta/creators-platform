@@ -1,6 +1,7 @@
 export const revalidate = 60; // ISR: revalidate every 60 seconds
 
 import { createClient } from "@/lib/supabase/server";
+import { fetchListingThemes } from "@/lib/listings/theme";
 import { safeJsonLd } from "@/lib/json-ld";
 import { getSaleState } from "@/lib/listings/sale-state";
 import { eveningIsOver } from "@/lib/tickets/evening";
@@ -44,6 +45,8 @@ type Occurrence = {
   title: string;
   description: string | null;
   tldr?: string | null;
+  /** Kvällens tema (lib/listings/theme.ts), hämtas separat. */
+  theme?: string | null;
   category: string;
   price: number | null;
   event_date: string | null;
@@ -80,7 +83,11 @@ async function fetchBySeriesSlug(slug: string): Promise<Occurrence[]> {
     .eq("is_active", true)
     .eq("is_public", true)
     .order("event_date", { ascending: true });
-  return (data as Occurrence[] | null) ?? [];
+  const rows = (data as Occurrence[] | null) ?? [];
+  // Kvällens tema i egen fråga, så att seriesidan fungerar även innan
+  // migrationen med kolumnen är körd.
+  const themes = await fetchListingThemes(supabase, rows.map((r) => r.id));
+  return rows.map((r) => ({ ...r, theme: themes.get(r.id)?.theme ?? null }));
 }
 
 /**
@@ -121,9 +128,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // Samma behandling som eventsidan: plats först, dekorativ inledning och
   // andraspråk bort. Utan det inleds förhandsvisningen med brödtextens början
   // och kan svämma över i den engelska halvan.
-  const description =
+  const baseDescription =
     buildPreviewDescription([s.event_location?.split(",")[0]?.trim()], s.tldr?.trim() || s.description, 160) ||
     t("metaDescription", { title: s.title });
+  // Närmaste kommande kvälls tema först i delningskortet — det är det som
+  // marknadsförs. (Representanten ovan är den SISTA kommande kvällen, så
+  // temat letas upp för sig.)
+  const today = new Date().toISOString().slice(0, 10);
+  const nextTheme = occurrences.find(
+    (o) => o.theme && (!o.event_date || o.event_date.slice(0, 10) >= today)
+  )?.theme;
+  const tEventMeta = await getTranslations({ locale, namespace: "eventPage" });
+  const description = nextTheme
+    ? `${tEventMeta("themeLabel")}: ${nextTheme}. ${baseDescription}`
+    : baseDescription;
   const url = `${appUrl()}/series/${canonicalSeriesSlug(params.slug)}`;
 
   return {
@@ -168,6 +186,7 @@ function OccurrenceRow({
   locale,
   priceLabel,
   ctaLabel,
+  themeLabel,
   crew = [],
   crewLabels,
 }: {
@@ -176,6 +195,8 @@ function OccurrenceRow({
   locale: string;
   priceLabel: string | null;
   ctaLabel: string;
+  /** "Kvällens tema" på besökarens språk. */
+  themeLabel: string;
   crew?: CrewMember[];
   crewLabels?: { taxi_dancer: string; instructor: string; collaborator?: string };
 }) {
@@ -201,6 +222,11 @@ function OccurrenceRow({
             </span>
           )}
         </div>
+        {o.theme && (
+          <p className="mt-1.5 text-sm font-medium text-[var(--usha-white)] [overflow-wrap:anywhere]">
+            <span className="text-[var(--usha-gold)]">{themeLabel}:</span> {o.theme}
+          </p>
+        )}
         {crewLabels && <EveningCrew crew={crew} labels={crewLabels} />}
       </div>
       <div className="flex shrink-0 items-center gap-3">
@@ -431,6 +457,7 @@ export default async function SeriesPage(props: Props) {
                   locale={locale}
                   priceLabel={priceLabel(o)}
                   ctaLabel={t("book")}
+                  themeLabel={tEvent("themeLabel")}
                   crew={crewByListing.get(o.id)}
                   crewLabels={crewLabels}
                 />
@@ -472,6 +499,7 @@ export default async function SeriesPage(props: Props) {
                   locale={locale}
                   priceLabel={priceLabel(o)}
                   ctaLabel={isWasThere(o, nowForRows) ? tEvent("wasThereButton") : t("view")}
+                  themeLabel={tEvent("themeLabel")}
                 />
               ))}
             </div>

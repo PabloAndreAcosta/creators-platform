@@ -66,6 +66,11 @@ function templates(t: Translate, locale: Locale) {
       customerName: "Pau", serviceName: "Salsa 101", scheduledAt: WHEN,
       creatorName: "Joy Nation", location: "Hornsberg", variant: "day" as const, t, locale,
     }),
+    BookingReminderTheme: createElement(BookingReminder, {
+      customerName: "Pau", serviceName: "The Lab", scheduledAt: WHEN,
+      creatorName: "Joy Nation", location: "Hornsberg", variant: "day" as const,
+      theme: "Fundamentala principer för dips och tricks", t, locale,
+    }),
     BookingReminderCheckin: createElement(BookingReminder, {
       customerName: "Pau", serviceName: "Salsa 101", scheduledAt: WHEN,
       creatorName: "Joy Nation", location: "Hornsberg", variant: "soon" as const,
