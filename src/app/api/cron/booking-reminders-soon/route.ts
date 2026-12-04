@@ -100,6 +100,8 @@ export async function GET(req: NextRequest) {
     if (!marked?.length) continue;
 
     const checkinUrl = decision === "checkin" ? checkinLink(b.id) : undefined;
+    // Kvällens tema, en gång för både mejl och push.
+    const theme = (await fetchListingTheme(admin, b.listing_id)).theme;
 
     if (wantsEmail && to) {
       const { data: creator } = await admin
@@ -119,7 +121,7 @@ export async function GET(req: NextRequest) {
           durationMinutes: listing?.duration_minutes || undefined,
           variant: "soon",
           customerId: b.customer_id,
-          theme: (await fetchListingTheme(admin, b.listing_id)).theme,
+          theme,
           checkinPath: checkinUrl,
         });
       } catch (err) {
@@ -132,8 +134,13 @@ export async function GET(req: NextRequest) {
         userId: b.customer_id!,
         type: "ticket_checkin",
         titleKey: "ticketCheckinTitle",
-        bodyKey: "ticketCheckinOpenMsg",
-        params: { title: listing?.title ?? "", time: stockholmClock(b.scheduled_at) },
+        // Med tema en egen nyckel, så att temat står i meningen på läsarens språk.
+        bodyKey: theme ? "ticketCheckinOpenThemeMsg" : "ticketCheckinOpenMsg",
+        params: {
+          title: listing?.title ?? "",
+          time: stockholmClock(b.scheduled_at),
+          ...(theme ? { theme } : {}),
+        },
         link: checkinUrl,
         pushTag: `ticket-checkin-${b.id}`,
         pushActions: [{ action: "ticket-checkin", titleKey: "ticketCheckinAction", url: checkinUrl }],

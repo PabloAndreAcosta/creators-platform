@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { buildEventsCalendarIcs } from "@/lib/email/ics";
 import { splitBilingualDescription } from "@/lib/listings/description";
+import { descriptionWithTheme, fetchListingTheme, titleWithTheme } from "@/lib/listings/theme";
 
 /**
  * En kalenderpost för ett enskilt evenemang.
@@ -42,18 +43,20 @@ export async function GET(
   // Bara förstaspråket. En tvåspråkig beskrivning skulle annars fylla
   // kalenderposten med samma text två gånger.
   const text = splitBilingualDescription(listing.description).primary;
+  const theme = await fetchListingTheme(supabase, listing.id);
 
   const ics = buildEventsCalendarIcs(listing.title, [
     {
       // Stabilt UID: lägger någon till posten igen uppdateras den befintliga
       // i stället för att en dubblett dyker upp i kalendern.
       uid: `event-${listing.id}@usha.se`,
-      title: listing.title,
+      title: titleWithTheme(listing.title, theme.theme),
       dateStr: listing.event_date,
       timeStr: listing.event_time ? listing.event_time.slice(0, 5) : null,
       endTimeStr: listing.event_end_time ? listing.event_end_time.slice(0, 5) : null,
       location: listing.event_location,
-      description: text ? `${text.slice(0, 600)}\n\n${url}` : url,
+      // Temat först, sedan beskrivningen och länken.
+      description: descriptionWithTheme(text ? `${text.slice(0, 600)}\n\n${url}` : url, theme),
       url,
     },
   ]);

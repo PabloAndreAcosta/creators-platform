@@ -9,6 +9,8 @@
  * Kundens sida: en post per egen bokning, som förut.
  */
 
+import { descriptionWithTheme, titleWithTheme } from "@/lib/listings/theme";
+
 export interface BookingEvent {
   id: string;
   listing_id: string | null;
@@ -22,6 +24,9 @@ export interface BookingEvent {
   is_creator: boolean;
   /** Senaste ändring av bokningen; styr LAST-MODIFIED och SEQUENCE. */
   updated_at?: string | null;
+  /** Kvällens tema (lib/listings/theme.ts), hämtat per lista med fetchListingThemes. */
+  theme?: string | null;
+  theme_description?: string | null;
 }
 
 /** Fast nollpunkt för SEQUENCE (sekunder sedan dess), håller talet litet. */
@@ -94,18 +99,18 @@ function vevent(fields: {
 
 /** Kundens egen bokning: en post per bokning, samma utseende som tidigare. */
 function buildCustomerEvent(booking: BookingEvent, now: Date): string {
-  const description = [
-    `Status: ${statusLabel(booking.status)}`,
-    booking.notes ? `Anteckningar: ${booking.notes}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const description = descriptionWithTheme(
+    [`Status: ${statusLabel(booking.status)}`, booking.notes ? `Anteckningar: ${booking.notes}` : ""]
+      .filter(Boolean)
+      .join("\n"),
+    booking
+  );
 
   return vevent({
     uid: `booking-${booking.id}@usha.se`,
     start: new Date(booking.scheduled_at),
     durationMinutes: booking.duration_minutes,
-    summary: `${booking.listing_title} – ${booking.creator_name || "Kreatör"}`,
+    summary: `${titleWithTheme(booking.listing_title, booking.theme)} – ${booking.creator_name || "Kreatör"}`,
     description,
     status: booking.status === "confirmed" ? "CONFIRMED" : "TENTATIVE",
     lastModified: lastModifiedOf([booking], now),
@@ -135,18 +140,19 @@ function buildOccasionEvent(listingKey: string, all: BookingEvent[], now: Date):
   const confirmed = active.filter((b) => b.status === "confirmed").length;
   const pending = active.length - confirmed;
 
-  const description = active
+  const bookingLines = active
     .map((b) => {
       const line = `• ${b.customer_name || "Kund"} – ${statusLabel(b.status)}`;
       return b.notes ? `${line} – ${b.notes.replace(/\r?\n/g, " ")}` : line;
     })
     .join("\n");
+  const description = descriptionWithTheme(bookingLines, first);
 
   return vevent({
     uid: `occasion-${listingKey}-${formatIcalDate(start)}@usha.se`,
     start,
     durationMinutes: first.duration_minutes,
-    summary: occasionSummary(first.listing_title, confirmed, pending),
+    summary: occasionSummary(titleWithTheme(first.listing_title, first.theme), confirmed, pending),
     description,
     status: confirmed > 0 ? "CONFIRMED" : "TENTATIVE",
     lastModified: lastModifiedOf(all, now),

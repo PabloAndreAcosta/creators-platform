@@ -156,3 +156,32 @@ describe("generateIcalFeed – ramen", () => {
     expect(ics).not.toContain("VEVENT");
   });
 });
+
+describe("generateIcalFeed – kvällens tema", () => {
+  const tema = { theme: "Dips, tricks; och flow", theme_description: "Fundamentala principer\nför dips" };
+
+  it("kreatörens tillfälle: temat i SUMMARY och först i DESCRIPTION, escapat", () => {
+    const ev = vevents(generateIcalFeed([b({ id: "a", customer_name: "Anna", ...tema })], NOW))[0];
+    expect(field(ev, "SUMMARY")).toBe(
+      "Brazilian Zouk – Dips\\, tricks\\; och flow – 1 bokning (1 bekräftad)",
+    );
+    expect(field(ev, "DESCRIPTION")).toBe(
+      "Kvällens tema: Dips\\, tricks\\; och flow\\nFundamentala principer\\nför dips\\n\\n• Anna – Bekräftad",
+    );
+  });
+
+  it("kundens bokning: temat i SUMMARY och först i DESCRIPTION", () => {
+    const ev = vevents(
+      generateIcalFeed([b({ id: "k", is_creator: false, theme: "Dips", theme_description: null })], NOW),
+    )[0];
+    expect(field(ev, "SUMMARY")).toBe("Brazilian Zouk – Dips – Pablo");
+    expect(field(ev, "DESCRIPTION")).toBe("Kvällens tema: Dips\\n\\nStatus: Bekräftad");
+  });
+
+  it("utan tema är posten som förut", () => {
+    const ev = vevents(generateIcalFeed([b({ id: "k", is_creator: false, theme: "  " })], NOW))[0];
+    expect(field(ev, "SUMMARY")).toBe("Brazilian Zouk – Pablo");
+    expect(field(ev, "DESCRIPTION")).toBe("Status: Bekräftad");
+    expect(field(ev, "DESCRIPTION")).not.toContain("tema");
+  });
+});

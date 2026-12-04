@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildEventsCalendarIcs } from "@/lib/email/ics";
+import { descriptionWithTheme, fetchListingThemes, titleWithTheme } from "@/lib/listings/theme";
 
 function isUUID(str: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
@@ -35,15 +36,18 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     .gte("event_date", today)
     .order("event_date", { ascending: true });
 
+  // Kvällens tema: en fråga för hela listan, inte en per kväll.
+  const themes = await fetchListingThemes(supabase, (listings ?? []).map((l) => l.id));
+
   const ics = buildEventsCalendarIcs(
     `${profile.full_name || "Kreatör"} – Usha Platform`,
     (listings ?? []).map((l) => ({
       uid: `event-${l.id}@usha.se`,
-      title: l.title || "Event",
+      title: titleWithTheme(l.title || "Event", themes.get(l.id)?.theme),
       dateStr: l.event_date,
       timeStr: l.event_time,
       location: l.event_location,
-      description: l.description,
+      description: descriptionWithTheme(l.description, themes.get(l.id)) || null,
     }))
   );
 

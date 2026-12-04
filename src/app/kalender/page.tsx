@@ -23,6 +23,7 @@ import { loadEveningCrew } from "@/lib/taxi/crew";
 import { EveningCrew } from "@/components/evening-crew";
 import { FollowUs } from "@/components/follow-us";
 import { indexable } from "@/lib/seo/metadata";
+import { fetchListingThemes } from "@/lib/listings/theme";
 
 // Publik kalender. Ingen filtrering, ingen sortering att välja — bara vad som
 // händer, i tidsordning, med serier hopslagna till en rad. Sidan nås alltid
@@ -67,7 +68,13 @@ export default async function KalenderPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const organizerIds = [...new Set(entries.map((e) => e.organizerId).filter((id): id is string => !!id))];
-  const crewByListing = await loadEveningCrew(entries.map((e) => e.listingId));
+  // Kvällens tema för raden (nästa tillfälle i en serie): en fråga för hela listan.
+  const [crewByListing, themes, tEvent] = await Promise.all([
+    loadEveningCrew(entries.map((e) => e.listingId)),
+    fetchListingThemes(supabase, entries.map((e) => e.listingId)),
+    getTranslations("eventPage"),
+  ]);
+  const themeLabel = tEvent("themeLabel");
   const tc = await getTranslations("eveningCrew");
   const crewLabels = { taxi_dancer: tc("taxi_dancer"), instructor: tc("instructor"), collaborator: tc("collaborator") };
   const [{ data: myFollows }, { data: organizerProfiles }] = await Promise.all([
@@ -213,6 +220,11 @@ export default async function KalenderPage() {
                             )}
                           </div>
                           <h3 className="mt-0.5 truncate font-semibold text-[var(--usha-white)]">{e.title}</h3>
+                          {themes.get(e.listingId)?.theme && (
+                            <p className="mt-0.5 text-xs font-medium text-[var(--usha-white)] [overflow-wrap:anywhere]">
+                              <span className="text-[var(--usha-gold)]">{themeLabel}:</span> {themes.get(e.listingId)?.theme}
+                            </p>
+                          )}
                           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--usha-muted)]">
                             {e.location && (
                               <span className="flex items-center gap-1"><MapPin size={11} />{e.location}</span>
