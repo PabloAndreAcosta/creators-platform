@@ -60,7 +60,19 @@ const FALLBACK_IMAGE =
 interface Params {
   params: Promise<{ slug: string }>;
   /** `?tt=<biljettyp>` förväljer en biljettyp — se "Lägg till" på biljettsidan. */
-  searchParams?: Promise<{ tt?: string; kort?: string }>;
+  /** `?swish=1` öppnar Swish-rutan direkt — dörraffischen (usha.se/thelab/dorr). */
+  searchParams?: Promise<{ tt?: string; kort?: string; swish?: string }>;
+}
+
+/** Bara enkla strängvärden, högst 20 nycklar — resten släpps. */
+function queryString(sp: Record<string, unknown> | undefined): string {
+  if (!sp) return "";
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp).slice(0, 20)) {
+    if (typeof v === "string" && v.length <= 200) q.set(k, v);
+  }
+  const s = q.toString();
+  return s ? `?${s}` : "";
 }
 
 function isUUID(str: string) {
@@ -412,6 +424,8 @@ export default async function EventPage(props: Params) {
   const preselectTicketTypeId = (await props.searchParams)?.tt ?? null;
   // Från dörrskärmens klippkortskod: kortet ska vara valt när gästen landar.
   const preselectPassId = (await props.searchParams)?.kort ?? null;
+  // Från dörraffischen: Swish-rutan står öppen när gästen landar, ett tryck mindre.
+  const openSwish = (await props.searchParams)?.swish === "1";
 
   // Sidan låg på ~3 s till första byte för att den gjorde ett tiotal turer till
   // Supabase i följd, inklusive auth.getUser() TVÅ gånger. Frågorna är nu
@@ -428,7 +442,9 @@ export default async function EventPage(props: Params) {
 
   if (!data) {
     const resolved = await resolveSlugToOccurrence(slug);
-    if (resolved) redirect(`/event/${resolved}`);
+    // Frågesträngen följer med till kvällen, annars tappar serielänken
+    // (usha.se/thelab/…) både ?swish=1 och förvalen på vägen.
+    if (resolved) redirect(`/event/${resolved}${queryString(await props.searchParams)}`);
     notFound();
   }
 
@@ -1144,6 +1160,7 @@ export default async function EventPage(props: Params) {
                   preselectPassId={preselectPassId}
                   creditOre={signupCreditOre}
                   swish={swishOffer}
+                  openSwish={openSwish}
                   buyerEmail={user?.email ?? null}
                   header={{
                     badge: saleBadge ?? t("ticket"),

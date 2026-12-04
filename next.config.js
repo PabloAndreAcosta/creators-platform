@@ -78,7 +78,7 @@ const nextConfig = {
       { source: "/dj", destination: "/tyck-till#dj", permanent: false },
       { source: "/tyck", destination: "/tyck-till", permanent: false },
       // Dörraffischen (QR). Egen kanal så att köp från affischen syns för sig.
-      { source: "/thelab/dorr", destination: "/event/the-lab-torsdag?utm_source=affisch&utm_medium=qr&utm_campaign=thelab&utm_content=dorr", permanent: false },
+      { source: "/thelab/dorr", destination: "/event/the-lab-torsdag?utm_source=affisch&utm_medium=qr&utm_campaign=thelab&utm_content=dorr&swish=1", permanent: false },
       { source: "/thelab/chatt", destination: "/event/the-lab-torsdag?utm_source=chatt&utm_medium=dm&utm_campaign=thelab", permanent: false },
       // Spelen har flyttat till ushagames.se. Query-strängen (t.ex. ?vuxen eller
       // ?kod=) följer med. Redirects körs före sidorna, så /spel tolkas aldrig som
