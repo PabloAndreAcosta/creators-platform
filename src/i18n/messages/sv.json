@@ -1099,6 +1099,7 @@
     "volunteerApprovedMsg": "Nästa steg: välj ditt pass för {title}. Tryck här. Godkännandet gäller hela serien.",
     "ticketCheckinTitle": "Checka in nu",
     "ticketCheckinOpenMsg": "{title} börjar kl. {time}. Incheckningen är öppen – tryck här och checka in, så slipper du skanna i dörren.",
+    "ticketCheckinOpenThemeMsg": "{title} börjar kl. {time}. Kvällens tema: {theme}. Incheckningen är öppen – tryck här och checka in, så slipper du skanna i dörren.",
     "ticketCheckinAction": "Checka in",
     "volunteerCheckinTitle": "Dags att checka in",
     "volunteerCheckinMsg": "Ditt volontärpass på {title} börjar. Checka in i appen, annars räknas passet som uteblivet.",

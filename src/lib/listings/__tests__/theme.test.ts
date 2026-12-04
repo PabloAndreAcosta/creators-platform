@@ -10,6 +10,7 @@ import type { Translate } from "@/lib/i18n/server";
 import {
   THEME_DESCRIPTION_MAX_LENGTH,
   THEME_MAX_LENGTH,
+  descriptionWithTheme,
   fetchListingThemes,
   fetchListingTheme,
   normalizeThemeText,
@@ -166,5 +167,23 @@ describe("påminnelsemejlet", () => {
   it("visar ingen temarad utan tema", () => {
     const html = renderToStaticMarkup(createElement(BookingReminder, base));
     expect(html).not.toContain("Kvällens tema");
+  });
+});
+
+describe("descriptionWithTheme", () => {
+  it("lägger temat och beskrivningen först", () => {
+    expect(descriptionWithTheme("Text", { theme: "Dips", theme_description: "Mer" })).toBe(
+      "Kvällens tema: Dips\nMer\n\nText"
+    );
+  });
+  it("utan text blir det bara temat", () => {
+    expect(descriptionWithTheme(null, { theme: "Dips", theme_description: null })).toBe("Kvällens tema: Dips");
+  });
+  it("egen etikett", () => {
+    expect(descriptionWithTheme("x", { theme: "Dips" }, "Tonight's theme")).toBe("Tonight's theme: Dips\n\nx");
+  });
+  it("utan tema är texten oförändrad", () => {
+    expect(descriptionWithTheme(" Text ", null)).toBe("Text");
+    expect(descriptionWithTheme("Text", { theme: null, theme_description: "ignoreras" })).toBe("Text");
   });
 });

@@ -1099,6 +1099,7 @@
     "volunteerApprovedMsg": "Next step: pick your shift for {title}. Tap here. The approval covers the whole series.",
     "ticketCheckinTitle": "Check in now",
     "ticketCheckinOpenMsg": "{title} starts at {time}. Check-in is open – tap here and check in, so you don't need to scan at the door.",
+    "ticketCheckinOpenThemeMsg": "{title} starts at {time}. Tonight's theme: {theme}. Check-in is open – tap here and check in, so you don't need to scan at the door.",
     "ticketCheckinAction": "Check in",
     "volunteerCheckinTitle": "Time to check in",
     "volunteerCheckinMsg": "Your volunteer shift at {title} is starting. Check in in the app, otherwise the shift counts as missed.",

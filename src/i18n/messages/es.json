@@ -1099,6 +1099,7 @@
     "volunteerApprovedMsg": "Siguiente paso: elige tu turno para {title}. Pulsa aquí. La aprobación vale para toda la serie.",
     "ticketCheckinTitle": "Haz check-in ahora",
     "ticketCheckinOpenMsg": "{title} empieza a las {time}. El check-in está abierto: pulsa aquí y haz check-in, así no tienes que escanear en la puerta.",
+    "ticketCheckinOpenThemeMsg": "{title} empieza a las {time}. Tema de la noche: {theme}. El check-in está abierto: pulsa aquí y haz check-in, así no tienes que escanear en la puerta.",
     "ticketCheckinAction": "Hacer check-in",
     "volunteerCheckinTitle": "Hora de registrarte",
     "volunteerCheckinMsg": "Tu turno de voluntario en {title} empieza ya. Regístrate en la app; si no, el turno cuenta como ausencia.",

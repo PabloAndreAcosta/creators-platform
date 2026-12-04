@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { generateIcalFeed } from "@/lib/calendar/ical";
+import { fetchListingThemes } from "@/lib/listings/theme";
 
 /**
  * Authenticated one-time .ics export (download file).
@@ -52,6 +53,12 @@ export async function GET() {
     if (p.full_name) nameMap.set(p.id, p.full_name);
   }
 
+  // Kvällens tema: en fråga för hela listan, inte en per kväll.
+  const themes = await fetchListingThemes(
+    supabase,
+    bookings.map((b) => b.listing_id).filter((id): id is string => !!id)
+  );
+
   const events = bookings.map((b) => {
     const listing = b.listings as unknown as { title: string; duration_minutes: number | null } | null;
     return {
@@ -65,6 +72,8 @@ export async function GET() {
       duration_minutes: listing?.duration_minutes || null,
       creator_name: nameMap.get(b.creator_id) || null,
       customer_name: nameMap.get(b.customer_id) || null,
+      theme: b.listing_id ? themes.get(b.listing_id)?.theme ?? null : null,
+      theme_description: b.listing_id ? themes.get(b.listing_id)?.theme_description ?? null : null,
       is_creator: b.creator_id === user.id,
     };
   });

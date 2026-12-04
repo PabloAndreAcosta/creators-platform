@@ -62,6 +62,24 @@ export function titleWithTheme(title: string, theme: string | null | undefined):
 }
 
 /**
+ * Kalenderpostens beskrivning med temat först: "Kvällens tema: …", sedan
+ * temabeskrivningen och sist den vanliga texten. Utan tema blir texten
+ * oförändrad. `label` är etiketten i mottagarens språk; de publika
+ * kalenderflödena är svenska och använder standardvärdet.
+ */
+export function descriptionWithTheme(
+  description: string | null | undefined,
+  theme: Partial<ListingTheme> | null | undefined,
+  label = "Kvällens tema"
+): string {
+  const rest = (description ?? "").trim();
+  const tema = theme?.theme?.trim();
+  if (!tema) return rest;
+  const head = [`${label}: ${tema}`, theme?.theme_description?.trim()].filter(Boolean).join("\n");
+  return rest ? `${head}\n\n${rest}` : head;
+}
+
+/**
  * Teman för en mängd kvällar. Fel (t.ex. att migrationen inte är körd än)
  * ger en tom karta — temat är ett tillägg och får aldrig stoppa sidan.
  */

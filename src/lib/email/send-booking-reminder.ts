@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { getResend, getFromEmail } from "./resend";
 import { renderEmailToHtml } from "./render";
 import { buildBookingIcs } from "./ics";
+import { titleWithTheme } from "@/lib/listings/theme";
 import BookingReminder, { getBookingReminderSubject } from "@/components/emails/BookingReminder";
 import { getEmailIntl } from "./i18n";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient";
@@ -50,11 +51,17 @@ export async function sendBookingReminderEmail({
 
     const ics = buildBookingIcs({
       uid: `${bookingId ?? scheduledAt.getTime()}@usha.se`,
-      title: serviceName,
+      title: titleWithTheme(serviceName, theme),
       startsAt: scheduledAt,
       durationMinutes,
       location,
-      description: t("reminderIcsDescription", { creator: creatorName }),
+      // Temat först i posten, i mottagarens språk (samma rad som i mejlet).
+      description: [
+        theme?.trim() ? t("labelTheme", { value: theme.trim() }) : null,
+        t("reminderIcsDescription", { creator: creatorName }),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     });
 
     const { error } = await resend.emails.send({
