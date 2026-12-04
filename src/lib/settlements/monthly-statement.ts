@@ -31,6 +31,13 @@ export interface StatementPayout {
   swishTickets?: number;
   swishGrossOre?: number;
   swishDueOre?: number;
+  /** Den del av Swish-andeln som förts över via Stripe (betalda rader). */
+  swishPaidOre?: number;
+  /** Swish-andel som ligger som pending/failed: betalas via Stripe, inte bank. */
+  swishPendingOre?: number;
+  swishTransferIds?: string[];
+  /** Moms ovanpå andelen i de betalda Swish-raderna (ingår i swishPaidOre). */
+  swishVatOnTopOre?: number;
 }
 
 export interface StatementSupplement {
@@ -68,10 +75,19 @@ export interface StatementRow {
   transferIds: string[];
   /** Ordinarie avräkning som ännu inte gått: dry_run, pending eller failed. */
   pending: boolean;
-  /** Swish-försäljning: utanför Stripe, partnerns andel regleras via bank. */
+  /** Swish-försäljning: pengarna ligger på banken, inte i Stripe. */
   swishTickets: number;
   swishGrossOre: number;
+  /** Partnerns andel av Swish, hela. */
   swishDueOre: number;
+  /** Därav utbetalt via Stripe. */
+  swishPaidOre: number;
+  /** Därav på väg via Stripe (uppskjuten/misslyckad, tas om). */
+  swishPendingOre: number;
+  /** Därav kvar att betala via bank: andelen minus Stripe-delarna, aldrig under noll. */
+  swishBankOre: number;
+  swishTransferIds: string[];
+  swishVatOnTopOre: number;
 }
 
 export interface EarlierSupplement {
@@ -97,6 +113,9 @@ export interface MonthlyStatement {
     earlierOre: number;
     swishGrossOre: number;
     swishDueOre: number;
+    swishPaidOre: number;
+    swishPendingOre: number;
+    swishBankOre: number;
   };
 }
 
@@ -181,6 +200,11 @@ export function buildMonthlyStatement(
         swishTickets: p.swishTickets ?? 0,
         swishGrossOre: p.swishGrossOre ?? 0,
         swishDueOre: p.swishDueOre ?? 0,
+        swishPaidOre: p.swishPaidOre ?? 0,
+        swishPendingOre: p.swishPendingOre ?? 0,
+        swishBankOre: Math.max(0, (p.swishDueOre ?? 0) - (p.swishPaidOre ?? 0) - (p.swishPendingOre ?? 0)),
+        swishTransferIds: p.swishTransferIds ?? [],
+        swishVatOnTopOre: p.swishVatOnTopOre ?? 0,
       };
     });
 
@@ -211,6 +235,9 @@ export function buildMonthlyStatement(
       earlierOre: earlier.reduce((n, e) => n + e.amountOre, 0),
       swishGrossOre: sum((r) => r.swishGrossOre),
       swishDueOre: sum((r) => r.swishDueOre),
+      swishPaidOre: sum((r) => r.swishPaidOre),
+      swishPendingOre: sum((r) => r.swishPendingOre),
+      swishBankOre: sum((r) => r.swishBankOre),
     },
   };
 }
@@ -234,28 +261,31 @@ export function statementCsv(
   headers: {
     date: string; evening: string; tickets: string; gross: string; vat: string; basis: string;
     share: string; paid: string; paidDate: string; transfers: string; total: string; earlier: string;
-    swishGross?: string; swishShare?: string;
+    swishGross?: string; swishShare?: string; swishStripe?: string;
   },
 ): string {
   // Swish-kolumnerna sist, så att de som redan läser in filen inte får sina
   // kolumner förskjutna. De fylls bara när någon kväll i perioden hade Swish.
+  // "Via bank" är det som återstår efter Stripe; kolumnen "via Stripe" kommer
+  // bara med när något faktiskt gått den vägen.
   const swish = s.rows.some((r) => r.swishGrossOre > 0) && headers.swishGross && headers.swishShare;
-  const tail = (a: string, b: string) => (swish ? [a, b] : []);
+  const viaStripe = !!swish && !!headers.swishStripe && s.rows.some((r) => r.swishPaidOre + r.swishPendingOre > 0);
+  const tail = (a: string, b: string, c: string) => (swish ? (viaStripe ? [a, b, c] : [a, b]) : []);
   const lines: string[][] = [[
     headers.date, headers.evening, headers.tickets, headers.gross, headers.vat, headers.basis,
-    headers.share, headers.paid, headers.paidDate, headers.transfers, ...tail(headers.swishGross!, headers.swishShare!),
+    headers.share, headers.paid, headers.paidDate, headers.transfers, ...tail(headers.swishGross!, headers.swishShare!, headers.swishStripe ?? ""),
   ]];
   for (const r of s.rows) {
     lines.push([
       r.eventDate, r.title, String(r.tickets), krCell(r.grossOre), krCell(r.vatOre), krCell(r.basisOre),
-      krCell(r.dueOre), krCell(r.paidOre), r.paidDate ?? "", r.transferIds.join(" + "),
-      ...tail(krCell(r.swishGrossOre), krCell(r.swishDueOre)),
+      krCell(r.dueOre), krCell(r.paidOre), r.paidDate ?? "", [...r.transferIds, ...r.swishTransferIds].join(" + "),
+      ...tail(krCell(r.swishGrossOre), krCell(r.swishBankOre), krCell(r.swishPaidOre + r.swishPendingOre)),
     ]);
   }
   const t = s.totals;
   lines.push([
     headers.total, "", String(t.tickets), krCell(t.grossOre), krCell(t.vatOre), krCell(t.basisOre),
-    krCell(t.dueOre), krCell(t.paidOre), "", "", ...tail(krCell(t.swishGrossOre), krCell(t.swishDueOre)),
+    krCell(t.dueOre), krCell(t.paidOre), "", "", ...tail(krCell(t.swishGrossOre), krCell(t.swishBankOre), krCell(t.swishPaidOre + t.swishPendingOre)),
   ]);
   if (s.earlier.length) {
     lines.push([]);

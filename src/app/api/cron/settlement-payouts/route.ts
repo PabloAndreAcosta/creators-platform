@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/cron/auth";
+import * as Sentry from "@sentry/nextjs";
 import { runSettlementPayouts } from "@/lib/settlements/run-payouts";
+import { runSwishPayouts, type SwishPayoutRunResult } from "@/lib/settlements/run-swish-payouts";
 import { getResend, getFromEmail } from "@/lib/email/resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stuckPayouts, trolligOrsak, FASTNAD_EFTER_DAGAR, type PayoutRow } from "@/lib/settlements/stuck";
@@ -73,6 +75,42 @@ async function larmaOmFastnade(): Promise<void> {
   if (mailError) console.error("[settlement-payouts] kunde inte larma om fastnade:", mailError);
 }
 
+/**
+ * Loggar Swish-delen och larmar i Sentry när saldot inte räcker eller något
+ * gick fel. Ett uppskjutet Swish-belopp löser sig INTE av sig självt som
+ * kortdelen gör (pengarna kommer aldrig in i Stripe), så det larmas direkt.
+ */
+function logSwish(r: SwishPayoutRunResult): void {
+  if (r.tableMissing) {
+    console.log("[settlement-payouts] Swish: tabellen saknas (migrationen inte körd), hoppar över");
+    return;
+  }
+  console.log(
+    `[settlement-payouts] Swish ${r.today} live=${r.live} från=${r.from} ` +
+      `betalda=${r.paid} torrkörda=${r.dryRun} blockerade=${r.blocked.length} ` +
+      `uppskjutna=${r.deferred.length} misslyckade=${r.failed.length} överbetalda=${r.overpaid.length} ` +
+      `summa=${(r.totalOre / 100).toFixed(2)} kr`
+  );
+  for (const b of r.blocked) console.log(`[settlement-payouts] Swish blockerad ${b.title}: ${b.reason}`);
+  for (const o of r.overpaid) console.warn(`[settlement-payouts] Swish ÖVERBETALD ${o.title}: ${kr(o.excessOre)} för mycket, rättas för hand`);
+  for (const d of r.deferred) {
+    console.warn(`[settlement-payouts] Swish uppskjuten ${d.title}: ${kr(d.amountOre)}, Stripe-saldot räcker inte`);
+    Sentry.captureMessage(`Swish-andel uppskjuten: Stripe-saldot räcker inte (${d.title}, ${kr(d.amountOre)})`, {
+      level: "warning",
+      tags: { cron: "settlement-payouts", part: "swish" },
+      extra: { listingId: d.listingId },
+    });
+  }
+  for (const f of r.failed) {
+    console.error(`[settlement-payouts] Swish MISSLYCKAD ${f.title}: ${f.error}`);
+    Sentry.captureMessage(`Swish-andel misslyckades: ${f.title}: ${f.error}`, {
+      level: "error",
+      tags: { cron: "settlement-payouts", part: "swish" },
+      extra: { listingId: f.listingId },
+    });
+  }
+}
+
 export async function GET(req: NextRequest) {
   if (!verifyCronAuth(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -80,6 +118,17 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await runSettlementPayouts();
+
+    // Swish-andelen i samma körning men som egen del: ett fel här får inte
+    // stoppa kortdelen, och kortdelens resultat får inte stoppa den här.
+    let swish: SwishPayoutRunResult | null = null;
+    try {
+      swish = await runSwishPayouts();
+      logSwish(swish);
+    } catch (e) {
+      console.error("[settlement-payouts] Swish-delen kraschade:", e);
+      Sentry.captureException(e, { tags: { cron: "settlement-payouts", part: "swish" } });
+    }
 
     console.log(
       `[settlement-payouts] ${result.today} live=${result.live} ` +
@@ -96,9 +145,15 @@ export async function GET(req: NextRequest) {
     // Pengar som lämnat bolaget ska inte bara hamna i en logg ingen läser.
     // Beskedet går bara när något faktiskt fördes över eller misslyckades —
     // en tyst natt är det normala och ska förbli tyst.
-    if (result.transfers.length > 0 || result.failed.length > 0) {
+    const allTransfers = [
+      ...result.transfers,
+      ...(swish?.transfers ?? []).map((t) => ({ ...t, title: `${t.title} (Swish)` })),
+    ];
+    const allFailed = [...result.failed, ...(swish?.failed ?? []).map((f) => ({ ...f, title: `${f.title} (Swish)` }))];
+    const allDeferred = result.deferred.length + (swish?.deferred.length ?? 0);
+    if (allTransfers.length > 0 || allFailed.length > 0) {
       const rader = [
-        ...result.transfers.map(
+        ...allTransfers.map(
           (t) =>
             `<tr><td style="padding:6px 10px;white-space:nowrap">${esc(t.eventDate)}</td>` +
             `<td style="padding:6px 10px">${esc(t.title)}</td>` +
@@ -110,7 +165,7 @@ export async function GET(req: NextRequest) {
             // frågan ställs.
             `${esc(t.destinationAccountId ?? "okänt konto")}</td></tr>`
         ),
-        ...result.failed.map(
+        ...allFailed.map(
           (f) =>
             `<tr style="color:#b00"><td style="padding:6px 10px">—</td>` +
             `<td style="padding:6px 10px">${esc(f.title)}</td>` +
@@ -118,21 +173,21 @@ export async function GET(req: NextRequest) {
         ),
       ].join("");
 
-      const summa = result.transfers.reduce((n, t) => n + t.amountOre, 0);
+      const summa = allTransfers.reduce((n, t) => n + t.amountOre, 0);
       const { error: mailError } = await getResend().emails.send({
         from: getFromEmail(),
         to: recipients(),
         subject:
-          result.failed.length > 0
-            ? `Usha: avräkning med ${result.failed.length} misslyckad${result.failed.length === 1 ? "" : "e"}`
+          allFailed.length > 0
+            ? `Usha: avräkning med ${allFailed.length} misslyckad${allFailed.length === 1 ? "" : "e"}`
             : `Usha: ${kr(summa)} utbetalt i avräkning`,
         html:
           `<h2>Avräkning ${esc(result.today)}</h2>` +
-          `<p>${result.transfers.length} överföring${result.transfers.length === 1 ? "" : "ar"}, ` +
+          `<p>${allTransfers.length} överföring${allTransfers.length === 1 ? "" : "ar"}, ` +
           `totalt <strong>${kr(summa)}</strong>.</p>` +
           `<table style="border-collapse:collapse;font-family:system-ui,sans-serif;font-size:14px">${rader}</table>` +
-          (result.deferred.length > 0
-            ? `<p style="color:#666">${result.deferred.length} kväll${result.deferred.length === 1 ? "" : "ar"} ` +
+          (allDeferred > 0
+            ? `<p style="color:#666">${allDeferred} kväll${allDeferred === 1 ? "" : "ar"} ` +
               `väntar på att pengarna ska bli tillgängliga i Stripe. De tas om i morgon.</p>`
             : "") +
           `<p style="color:#666;font-size:12px">Beloppet är partnerns andel efter moms. ` +
@@ -151,7 +206,7 @@ export async function GET(req: NextRequest) {
     // "uppskjuten i natt" från "fastnad". Se lib/settlements/stuck.ts.
     await larmaOmFastnade();
 
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, swish });
   } catch (error) {
     console.error("[settlement-payouts] körningen kraschade:", error);
     return NextResponse.json({ error: "Settlement payout run failed" }, { status: 500 });

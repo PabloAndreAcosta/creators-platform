@@ -5,6 +5,7 @@ import SettlementStatement, { getSettlementStatementSubject } from '@/components
 import { getEmailIntl } from './i18n';
 import { resolveRecipientLocale } from '@/lib/i18n/recipient';
 import { statementCsv, type MonthlyStatement } from '@/lib/settlements/monthly-statement';
+import type { SelfInvoice } from '@/lib/settlements/self-invoice';
 
 /**
  * Mejlar månadsavräkningen till partnern, med specifikationen som CSV.
@@ -17,12 +18,14 @@ export async function sendSettlementStatementEmail(opts: {
   partnerId: string;
   partnerName: string;
   statement: MonthlyStatement;
+  /** Självfaktura för Swish-andelen via Stripe, om den är påslagen och komplett. */
+  selfInvoice?: SelfInvoice;
   replyTo?: string;
 }): Promise<void> {
   const { t, locale } = await getEmailIntl(await resolveRecipientLocale({ userId: opts.partnerId }));
 
   const html = await renderEmailToHtml(
-    createElement(SettlementStatement, { partnerName: opts.partnerName, statement: opts.statement, t, locale })
+    createElement(SettlementStatement, { partnerName: opts.partnerName, statement: opts.statement, selfInvoice: opts.selfInvoice, t, locale })
   );
   const csv = statementCsv(opts.statement, {
     date: t('statementCsvDate'),
@@ -39,6 +42,7 @@ export async function sendSettlementStatementEmail(opts: {
     earlier: t('statementCsvEarlier'),
     swishGross: t('statementCsvSwish'),
     swishShare: t('statementCsvSwishShare'),
+    swishStripe: t('statementCsvSwishStripe'),
   });
 
   const { error } = await getResend().emails.send({
