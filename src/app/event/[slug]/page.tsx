@@ -1191,10 +1191,21 @@ export default async function EventPage(props: Params) {
                   )}
                 </>
               )}
+              {/* Kontot lyfts fram (Pablo 2026-12-04): biljetter och klippkort
+                  samlas under Biljetter. Köp utan konto går fortfarande. */}
               {sale.buyable && !user && (
-                <p className="mt-3 text-center text-[11px] text-[var(--usha-muted)]">
-                  {t("noAccountNote")}
-                </p>
+                <div className="mt-3 text-center text-[11px] leading-relaxed text-[var(--usha-muted)]">
+                  <p>
+                    <Link
+                      href={`/signup?role=customer&next=${encodeURIComponent(`/event/${listing.slug ?? listing.id}`)}`}
+                      className="font-semibold text-[var(--usha-gold)] underline underline-offset-2"
+                    >
+                      {t("accountCtaLink")}
+                    </Link>{" "}
+                    {t("accountCtaNote")}
+                  </p>
+                  <p className="mt-1">{t("noAccountNote")}</p>
+                </div>
               )}
               {/* Arrangörens avbokningstid, så köparen vet villkoret före köpet. */}
               {sale.buyable && (
