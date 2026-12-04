@@ -12,6 +12,7 @@ import { passRedemptionRows } from "@/lib/passes/series-pass";
 import { feeBeforeSplit, splitEventRevenue } from "@/lib/settlements/split";
 import { EMPTY_SWISH, swishPartnerShareOre, swishTotalsByListing } from "@/lib/settlements/swish";
 import { allowedPartnerIds } from "@/lib/settlements/partners";
+import { isMissingTable } from "@/lib/settlements/swish-payout";
 
 // Organizer settlement / payout report for one event. Read-only: it reconciles
 // gross ticket sales against Usha's fee and refunds to show the net the
@@ -49,6 +50,15 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
     .eq("booking_type", "ticket")
     .or("payment_method.is.null,payment_method.neq.swish");
   const swish = (await swishTotalsByListing(createAdminClient(), [listing.id])).get(listing.id) ?? EMPTY_SWISH;
+  // Swish-andel som förts över via Stripe. Saknas tabellen (migrationen inte
+  // körd) visas "via bank" som förut.
+  const { data: swishPayoutRows, error: swishPayoutErr } = await createAdminClient()
+    .from("event_settlement_swish_payouts")
+    .select("status, amount_ore")
+    .eq("listing_id", listing.id);
+  const swishRowsSafe = swishPayoutErr && isMissingTable(swishPayoutErr) ? [] : swishPayoutRows ?? [];
+  const swishStripePaidOre = swishRowsSafe.filter((r) => r.status === "paid").reduce((n, r) => n + (r.amount_ore as number), 0);
+  const swishStripePending = swishRowsSafe.some((r) => r.status === "pending" || r.status === "failed");
 
   // Inlösta klipp på seriekort räknas som biljetter värda 1/N av kortet, så
   // att kvällens delning med lokalen inte missar dem.
@@ -147,7 +157,16 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
       ? [
           { label: t("swishGrossLabel"), value: `${kr(swishNetOre)} kr`, sub: t("swishGrossSub", { count: swish.tickets }) },
           ...(split
-            ? [{ label: t("swishPartnerLabel", { partner: partnerName }), value: `${kr(swishPartnerOre)} kr`, sub: t("swishPartnerSub", { percent: split.partnerPercent }), strong: true }]
+            ? [{
+                label: t("swishPartnerLabel", { partner: partnerName }),
+                value: `${kr(swishPartnerOre)} kr`,
+                sub: swishStripePending
+                  ? t("swishPartnerSubStripePending", { percent: split.partnerPercent })
+                  : swishStripePaidOre > 0 && swishStripePaidOre >= swishPartnerOre
+                    ? t("swishPartnerSubStripe", { percent: split.partnerPercent })
+                    : t("swishPartnerSub", { percent: split.partnerPercent }),
+                strong: true,
+              }]
             : []),
         ]
       : [];
@@ -233,7 +252,7 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-[var(--usha-muted)]">{t("swishNote")}</p>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--usha-muted)]">{swishStripePaidOre > 0 || swishStripePending ? t("swishNoteStripe") : t("swishNote")}</p>
           </section>
         )}
 
