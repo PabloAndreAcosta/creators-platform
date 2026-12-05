@@ -5566,6 +5566,10 @@
     "next_checkInLater": "Du har pass {from}–{to}. Checka in här från kl. {opens}. Vi skickar en påminnelse när passet börjar.",
     "next_missed": "Ett pass tog slut utan incheckning och räknas som uteblivet. Var du där? Hör av dig till arrangören, som kan checka in dig i efterhand.",
     "next_done": "Du är incheckad. Tack för att du är med!",
+    "freeTitle": "Fri entré – bara med bokat pass",
+    "free_1": "<b>Du kommer in gratis bara om du är anmäld som volontär:</b> konto, Mobilt BankID, godkänd ansökan och ett bokat pass.",
+    "free_2": "<b>Boka passet senast kl. 23 dagen före.</b> Utan bokat pass räknas du som gäst och betalar entré.",
+    "free_3": "<b>Checka in här på sidan när du kommer.</b> Annars räknas passet som uteblivet.",
     "checkInOpensAt": "Incheckning från kl. {time}"
   },
   "instruktorerPage": {

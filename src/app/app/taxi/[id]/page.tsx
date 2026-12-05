@@ -15,7 +15,7 @@ import { signUpForShifts, cancelShift, checkIn, applyForRole } from "../actions"
 import { shiftRoleName } from "@/lib/taxi/roles";
 import { ConfirmButton, PendingButton, ScrollIntoViewNotice } from "@/components/form-feedback";
 import { volunteerJourney } from "@/lib/taxi/journey";
-import { NextStepCard, VolunteerSteps } from "@/components/taxi/volunteer-guide";
+import { FreeEntryNotice, NextStepCard, VolunteerSteps } from "@/components/taxi/volunteer-guide";
 
 export const dynamic = "force-dynamic";
 
@@ -177,6 +177,9 @@ export default async function TaxiEveningPage(props: {
           {t(`notice_${notice}`)}
         </ScrollIntoViewNotice>
       )}
+
+      {/* Den som redan har pass den här kvällen behöver inte påminnas. */}
+      {booked.length === 0 && <FreeEntryNotice className="mt-5" />}
 
       {shifts.length > 0 && (
         <div className="mt-5 space-y-3">

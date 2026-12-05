@@ -6,7 +6,7 @@ import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { createClient } from "@/lib/supabase/server";
 import { loadMyUpcomingShifts, loadUpcomingEvenings } from "@/lib/taxi/data";
-import { BookingDeadlineNote, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
+import { BookingDeadlineNote, FreeEntryNotice, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
 import { stockholmToday } from "@/lib/time";
 import { shiftRoleName } from "@/lib/taxi/roles";
 
@@ -64,6 +64,8 @@ export default async function TaxiLandingPage() {
         </div>
         <h1 className="text-center text-4xl font-bold leading-tight">{t("landingTitle")}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-center text-[var(--usha-muted)]">{t("landingIntro")}</p>
+
+        <FreeEntryNotice className="mt-8" />
 
         {/* Inloggad med bokade pass: passen och incheckningen överst. */}
         {mine.length > 0 && (

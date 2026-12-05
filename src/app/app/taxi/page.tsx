@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { HeartHandshake } from "lucide-react";
 import { loadMyUpcomingShifts, loadUpcomingEvenings } from "@/lib/taxi/data";
 import { createClient } from "@/lib/supabase/server";
-import { BookingDeadlineNote, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
+import { BookingDeadlineNote, FreeEntryNotice, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
 import { stockholmToday } from "@/lib/time";
 import { shiftRoleName } from "@/lib/taxi/roles";
 
@@ -31,6 +31,8 @@ export default async function TaxiEveningsPage() {
         {t("listTitle")}
       </h1>
       <p className="mt-1 text-sm text-[var(--usha-muted)]">{t("listIntro")}</p>
+
+      <FreeEntryNotice className="mt-5" />
 
       {/* Egna pass först: på kvällen ska incheckningen ligga överst. */}
       <div className="mt-6 space-y-4">
