@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Check } from "lucide-react";
+import { Check, Ticket } from "lucide-react";
 import { checkIn } from "@/app/app/taxi/actions";
 import { BOOKING_DEADLINE_TIME, bookingDeadlineWeekday, canCheckIn, CHECKIN_EARLY_MINUTES, isBookingClosed } from "@/lib/taxi/rules";
 import { shiftRoleName } from "@/lib/taxi/roles";
@@ -156,6 +156,35 @@ export async function MyUpcomingShifts({ shifts, now = new Date() }: { shifts: M
           );
         })}
       </div>
+    </section>
+  );
+}
+
+/**
+ * Det viktigaste i stort: fri entré kräver ett bokat volontärpass. Pablo 2026-12-05
+ * efter The Lab 3 dec, då två taxidansare dansade utan konto och pass – "folk läser
+ * inte så noga". Står överst på /taxi, /app/taxi och kvällens sida.
+ */
+export async function FreeEntryNotice({ className = "" }: { className?: string }) {
+  const t = await getTranslations("taxiPass");
+  const b = (chunks: React.ReactNode) => <strong className="font-bold text-[var(--usha-white)]">{chunks}</strong>;
+  return (
+    <section
+      aria-label={t("freeTitle")}
+      className={`rounded-2xl border-2 border-[var(--usha-gold)] bg-[var(--usha-gold)]/10 p-5 ${className}`}
+    >
+      <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--usha-gold)]">
+        <Ticket size={20} aria-hidden />
+        {t("freeTitle")}
+      </h2>
+      <ol className="mt-3 space-y-2 text-base">
+        {(["free_1", "free_2", "free_3"] as const).map((k, i) => (
+          <li key={k} className="flex gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--usha-gold)] text-xs font-bold text-black">{i + 1}</span>
+            <span className="text-[var(--usha-muted)]">{t.rich(k, { b })}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

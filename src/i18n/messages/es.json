@@ -5566,6 +5566,10 @@
     "next_checkInLater": "Tienes turno {from}–{to}. Regístrate aquí desde las {opens}. Te enviamos un recordatorio cuando empiece el turno.",
     "next_missed": "Un turno terminó sin registro y cuenta como ausencia. ¿Estuviste allí? Escribe al organizador, que puede registrarte después.",
     "next_done": "Ya estás registrado. ¡Gracias por participar!",
+    "freeTitle": "Entrada gratis – solo con turno reservado",
+    "free_1": "<b>Entras gratis solo si estás inscrito como voluntario:</b> cuenta, BankID móvil, solicitud aprobada y un turno reservado.",
+    "free_2": "<b>Reserva tu turno antes de las 23:00 del día anterior.</b> Sin turno reservado cuentas como invitado y pagas la entrada.",
+    "free_3": "<b>Haz el check-in aquí en la página al llegar.</b> Si no, el turno cuenta como ausencia.",
     "checkInOpensAt": "Registro desde las {time}"
   },
   "instruktorerPage": {

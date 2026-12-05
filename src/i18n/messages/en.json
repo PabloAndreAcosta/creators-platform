@@ -5566,6 +5566,10 @@
     "next_checkInLater": "You have a shift {from}–{to}. Check in here from {opens}. We send a reminder when the shift starts.",
     "next_missed": "A shift ended without check-in and counts as missed. Were you there? Contact the organiser, who can check you in afterwards.",
     "next_done": "You are checked in. Thanks for joining!",
+    "freeTitle": "Free entry – only with a booked shift",
+    "free_1": "<b>You get in for free only if you are signed up as a volunteer:</b> account, Mobile BankID, approved application and a booked shift.",
+    "free_2": "<b>Book your shift by 23:00 the day before.</b> Without a booked shift you count as a guest and pay entry.",
+    "free_3": "<b>Check in here on the page when you arrive.</b> Otherwise the shift counts as a no-show.",
     "checkInOpensAt": "Check-in from {time}"
   },
   "instruktorerPage": {
