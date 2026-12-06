@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decidePublicCache, anonymousCacheUrl, stripAnonParam } from "../public-pages";
+import { decidePublicCache, anonymousCacheUrl, stripAnonParam, stripLangParam } from "../public-pages";
 
 const base = {
   method: "GET",
@@ -33,7 +33,27 @@ describe("decidePublicCache", () => {
   it("cachar inte anrop vars parametrar sätter cookies", () => {
     expect(decidePublicCache({ ...base, searchParams: new URLSearchParams("ref=PABLO") })).toMatchObject({ cacheable: false, reason: "param:ref" });
     expect(decidePublicCache({ ...base, searchParams: new URLSearchParams("utm_source=ig") })).toMatchObject({ cacheable: false, reason: "param:utm_source" });
-    expect(decidePublicCache({ ...base, searchParams: new URLSearchParams("lang=en") })).toMatchObject({ cacheable: false, reason: "param:lang" });
+  });
+
+  it("cachar språkversionerna, med språket ur adressen i nyckeln", () => {
+    // locale från middleware kan komma från cookie/Accept-Language — adressen vinner
+    expect(decidePublicCache({ ...base, locale: "sv", searchParams: new URLSearchParams("lang=en") })).toEqual({ cacheable: true, locale: "en" });
+    expect(decidePublicCache({ ...base, pathname: "/kalender", searchParams: new URLSearchParams("lang=es") })).toEqual({ cacheable: true, locale: "es" });
+    expect(decidePublicCache({ ...base, pathname: "/", locale: "en", searchParams: new URLSearchParams("lang=sv") })).toEqual({ cacheable: true, locale: "sv" });
+  });
+
+  it("cachar inte ogiltiga eller dubbla språkparametrar", () => {
+    for (const q of ["lang=de", "lang=", "lang=EN", "lang=en&lang=es"]) {
+      expect(decidePublicCache({ ...base, searchParams: new URLSearchParams(q) })).toMatchObject({ cacheable: false, reason: "param:lang" });
+    }
+  });
+
+  it("cachar aldrig en språkversion för inloggade, med tema eller med ?ref/?utm", () => {
+    const lang = new URLSearchParams("lang=en");
+    expect(decidePublicCache({ ...base, searchParams: lang, cookieNames: ["sb-hiurrvorwqfihtdfhbhv-auth-token"] })).toMatchObject({ cacheable: false, reason: "auth" });
+    expect(decidePublicCache({ ...base, searchParams: lang, cookieNames: ["usha-theme"] })).toMatchObject({ cacheable: false, reason: "theme" });
+    expect(decidePublicCache({ ...base, searchParams: new URLSearchParams("lang=en&ref=PABLO") })).toMatchObject({ cacheable: false, reason: "param:ref" });
+    expect(decidePublicCache({ ...base, searchParams: new URLSearchParams("lang=es&utm_source=ig") })).toMatchObject({ cacheable: false, reason: "param:utm_source" });
   });
 
   it("låter sidans egna filter vara kvar", () => {
@@ -56,9 +76,24 @@ describe("anonymousCacheUrl", () => {
     expect(a).toBe(b);
   });
 
+  it("håller isär språkversionerna och den rena adressen", () => {
+    const plain = anonymousCacheUrl(new URL("https://usha.se/kalender"), "en").toString();
+    const en = anonymousCacheUrl(new URL("https://usha.se/kalender?lang=en"), "en").toString();
+    const es = anonymousCacheUrl(new URL("https://usha.se/kalender?lang=es"), "es").toString();
+    expect(new Set([plain, en, es]).size).toBe(3);
+    expect(new URL(en).searchParams.get("lang")).toBe("en");
+  });
+
   it("skriver över en inskickad _anon så att språket alltid är det lösta", () => {
     const u = anonymousCacheUrl(new URL("https://usha.se/?_anon=es"), "sv");
     expect(u.searchParams.getAll("_anon")).toEqual(["sv"]);
+  });
+});
+
+describe("stripLangParam", () => {
+  it("tar bort varje lang och lämnar resten", () => {
+    expect(stripLangParam(new URL("https://usha.se/kalender?lang=en&lang=es&location=Stockholm")).toString()).toBe("https://usha.se/kalender?location=Stockholm");
+    expect(stripLangParam(new URL("https://usha.se/?lang=de")).toString()).toBe("https://usha.se/");
   });
 });
 

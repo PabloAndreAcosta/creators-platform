@@ -10,8 +10,15 @@
  * Principen: cacha BARA när svaret bevisligen är lika för alla.
  *   - Ingen auth-cookie: ingen användare, inga "mina" tillstånd på sidan.
  *   - Inget tema valt: standardtemat renderas.
- *   - Inga parametrar som sätter cookies (?ref, ?utm_*, ?lang): ett svar med
+ *   - Inga parametrar som sätter cookies (?ref, ?utm_*): ett svar med
  *     Set-Cookie cachas aldrig av Vercel, så det vore bara förvirrande.
+ *   - ?lang=sv|en|es cachas: det är språkversionernas egna adresser (hreflang,
+ *     sitemap) och middleware sätter ingen cookie för dem. Parametern stannar
+ *     i nyckeln, så /?lang=en, /?lang=es och / blir tre olika poster, och
+ *     språket i nyckeln tas ur adressen. Ogiltigt eller dubbelt ?lang (de, EN,
+ *     en&lang=es) skickas av middleware till adressen utan lang
+ *     (`stripLangParam`): next.config.js ger CDN-direktivet för varje ?lang,
+ *     så ett sådant anrop får aldrig renderas under sin egen adress.
  *   - Språket läggs i nyckeln (`_anon=sv`) i stället för att variera på
  *     Accept-Language, som har hundratals varianter och skulle ge få träffar.
  *
@@ -21,6 +28,7 @@
  * nyckeln, annars blir varje klick från en story en egen miss.
  */
 import { isSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
+import { asLocale } from "@/lib/seo/locale";
 
 /** Query-parametern som skiljer den anonyma, cachebara varianten från den vanliga. */
 export const ANON_PARAM = "_anon";
@@ -45,7 +53,7 @@ export const CACHEABLE_PATHS: ReadonlySet<string> = new Set([
 const TRACKING_PARAMS = ["fbclid", "gclid", "gbraid", "wbraid", "igshid", "mc_cid", "mc_eid", "ttclid", "msclkid"];
 
 /** Parametrar som får middleware att sätta en cookie — svaret blir då ocachebart ändå. */
-const COOKIE_SETTING_PARAMS = ["ref", "lang"];
+const COOKIE_SETTING_PARAMS = ["ref"];
 
 /** 60 s färskt, sedan serveras gammalt i upp till 10 min medan en ny render hämtas i bakgrunden. */
 export const CDN_CACHE_CONTROL = "s-maxage=60, stale-while-revalidate=600";
@@ -73,6 +81,15 @@ export function decidePublicCache(input: CacheInput): CacheDecision {
       return { cacheable: false, reason: `param:${key}` };
     }
   }
+  // Språkversionens adress: språket i nyckeln måste vara adressens, annars
+  // kunde en engelsk render hamna under ?lang=es. Ogiltigt eller dubbelt → ingen cache.
+  if (input.searchParams.has("lang")) {
+    const urlLocale = asLocale(input.searchParams.get("lang"));
+    if (!urlLocale || input.searchParams.getAll("lang").length > 1) {
+      return { cacheable: false, reason: "param:lang" };
+    }
+    return { cacheable: true, locale: urlLocale };
+  }
   return { cacheable: true, locale: input.locale };
 }
 
@@ -87,6 +104,13 @@ export function anonymousCacheUrl(url: URL, locale: string): URL {
   out.searchParams.delete(ANON_PARAM);
   out.searchParams.set(ANON_PARAM, locale);
   out.searchParams.sort();
+  return out;
+}
+
+/** Samma adress utan `lang` — dit skickas ett ogiltigt eller dubbelt ?lang på en cachebar sida. */
+export function stripLangParam(url: URL): URL {
+  const out = new URL(url.toString());
+  out.searchParams.delete("lang");
   return out;
 }
 

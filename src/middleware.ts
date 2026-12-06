@@ -6,7 +6,7 @@ import { asLocale, URL_LANG_HEADER } from "@/lib/seo/locale";
 import { REF_COOKIE, REF_COOKIE_MAX_AGE, normalizeRefCode } from "@/lib/affiliate/attribution";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { UTM_COOKIE, UTM_COOKIE_MAX_AGE, readUtmFromParams, hasUtm, serializeUtm } from "@/lib/analytics/utm";
-import { decidePublicCache, anonymousCacheUrl, stripAnonParam, CDN_CACHE_CONTROL } from "@/lib/cache/public-pages";
+import { decidePublicCache, anonymousCacheUrl, stripAnonParam, stripLangParam, CDN_CACHE_CONTROL } from "@/lib/cache/public-pages";
 
 export async function middleware(request: NextRequest) {
   // 1. Ensure locale cookie exists. A cookieless visitor gets their device
@@ -15,7 +15,8 @@ export async function middleware(request: NextRequest) {
   //    Same resolution as i18n/request.ts, so persisting it here doesn't lock
   //    the page to the wrong language on the second load.
   // ?lang=sv|en|es i adressen är språkvalet hreflang pekar på. Det vinner över
-  // cookien, och skrivs till cookien så resten av besöket följer med.
+  // cookien men skrivs INTE till den (localeCookie blir urlLocale nedan), så
+  // språkversionerna går att svara ur edge-cachen (lib/cache/public-pages.ts).
   const urlLocale = asLocale(request.nextUrl.searchParams.get("lang"));
   const localeCookie = urlLocale ?? request.cookies.get(LOCALE_COOKIE_NAME)?.value;
   const fallback = isLikelyBot(request.headers.get("user-agent")) ? "sv" : "en";
@@ -56,6 +57,13 @@ export async function middleware(request: NextRequest) {
     cached.headers.set("Vercel-CDN-Cache-Control", CDN_CACHE_CONTROL);
     cached.headers.set("x-usha-cache", "anon");
     return cached;
+  }
+  // Ogiltigt eller dubbelt ?lang på en annars cachebar sida: next.config.js
+  // sätter CDN-direktivet för varje ?lang, men det här anropet skrivs inte om
+  // till en språknyckel. Rendera det aldrig under sin egen adress — skicka
+  // till adressen utan lang.
+  if (!decision.cacheable && decision.reason === "param:lang") {
+    return NextResponse.redirect(stripLangParam(incomingAnon ?? request.nextUrl), 307);
   }
   // Någon har fått en adress med _anon i (kopierad länk, gammal flik): skicka
   // tillbaka till den riktiga adressen, så att den personliga varianten renderas.
