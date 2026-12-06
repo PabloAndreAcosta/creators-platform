@@ -44,7 +44,7 @@ export const BOOKING_DEADLINE_TIME = "23:00";
 export const BOOKING_DEADLINE_FROM = "2026-12-07";
 export const MIN_AGE = 18;
 /** Incheckning öppnar så här långt innan passet. */
-export const CHECKIN_EARLY_MINUTES = 30;
+export const CHECKIN_EARLY_MINUTES = 60;
 
 const MIN = 60_000;
 const ms = (iso: string) => Date.parse(iso);
