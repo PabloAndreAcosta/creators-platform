@@ -31,6 +31,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `${poll.question} – ${t("badge")}`,
     description,
     ...(await indexablePage(pollPath(poll.slug), {
+      // Bilden kommer från opengraph-image.tsx i samma rutt.
+      ogImageFromFile: true,
       og: {
         title: poll.question,
         description,

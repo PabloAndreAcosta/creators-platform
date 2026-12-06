@@ -99,10 +99,17 @@ export type IndexableOptions = {
    * Sidans delningskort (titel, beskrivning, bild, typ). `url` och `locale`
    * får sidan inte sätta själv: Next.js slår inte ihop openGraph mellan
    * layout och sida, så de sätts här, från samma språkversion som canonical.
-   * Utan `og` får sidan sajtens standardbild och ärver titel/beskrivning
-   * från sin egen title/description.
+   * Saknar kortet `images` får sidan sajtens standardbild (DEFAULT_OG_IMAGE),
+   * och utan `og` ärver kortet dessutom titel/beskrivning från sidans egen
+   * title/description.
    */
   og?: ShareCard;
+  /**
+   * Rutten har en egen opengraph-image-fil (filkonventionen). Next lägger bara
+   * på filens bild när sidans openGraph saknar nyckeln `images`, så då får
+   * ingen reservbild läggas till – den skulle skugga filens bild.
+   */
+  ogImageFromFile?: boolean;
 };
 
 /** Språket som en sidas canonical pekar ut. */
@@ -120,14 +127,28 @@ export function buildOpenGraph(
   urlLocale: Locale | null,
   opts: IndexableOptions = {}
 ): OpenGraph {
-  const og = opts.og ?? { images: [DEFAULT_OG_IMAGE] };
+  const og: ShareCard = opts.og ?? {};
+  const { images, ...card } = og as ShareCard & { images?: unknown };
+  // Nyckeln `images` sätts bara när det finns en bild att visa: en tom nyckel
+  // räcker för att Next ska hoppa över en opengraph-image-fil i rutten.
+  const image = hasImages(images)
+    ? { images }
+    : opts.ogImageFromFile
+      ? {}
+      : { images: [DEFAULT_OG_IMAGE] };
   return {
     type: "website",
     siteName: "Usha Platform",
-    ...og,
+    ...card,
+    ...image,
     url: canonicalUrl,
     locale: OG_LOCALE[seoLocale(urlLocale, opts)],
   } as OpenGraph;
+}
+
+function hasImages(images: unknown): boolean {
+  if (images == null) return false;
+  return Array.isArray(images) ? images.length > 0 : true;
 }
 
 /**
@@ -206,7 +227,11 @@ export async function homeHeadLinksForRequest(): Promise<HomeHead> {
  */
 export async function homeOpenGraph(og: ShareCard): Promise<OpenGraph> {
   const h = await headers();
-  const { url: _url, ...rest } = buildIndexable("/", asLocale(h.get(URL_LANG_HEADER)), { og })
+  // Startsidans bild kommer från app/opengraph-image (filkonventionen).
+  const { url: _url, ...rest } = buildIndexable("/", asLocale(h.get(URL_LANG_HEADER)), {
+    og,
+    ogImageFromFile: true,
+  })
     .openGraph as OpenGraph & { url?: unknown };
   return rest as OpenGraph;
 }
