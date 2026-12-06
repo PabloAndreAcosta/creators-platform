@@ -19,14 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    ...(await indexablePage("/tyck-till")),
-    openGraph: {
-      title: t("metaTitle"),
-      description: t("metaDescription"),
-      url: "https://usha.se/tyck-till",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/tyck-till", {
+      og: {
+        title: t("metaTitle"),
+        description: t("metaDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

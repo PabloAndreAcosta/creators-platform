@@ -27,18 +27,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const poll = await loadPollBySlug(slug, null);
   if (!poll) return { title: t("notFoundTitle"), robots: { index: false } };
   const description = poll.description?.slice(0, 200) || t("metaDescription");
-  const url = `https://usha.se${pollPath(poll.slug)}`;
   return {
     title: `${poll.question} – ${t("badge")}`,
     description,
-    ...(await indexablePage(pollPath(poll.slug))),
-    openGraph: {
-      title: poll.question,
-      description,
-      url,
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage(pollPath(poll.slug), {
+      og: {
+        title: poll.question,
+        description,
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

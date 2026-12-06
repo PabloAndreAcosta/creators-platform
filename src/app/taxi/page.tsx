@@ -18,14 +18,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("landingMetaTitle"),
     description: t("landingMetaDescription"),
-    ...(await indexablePage("/taxi")),
-    openGraph: {
-      title: t("landingMetaTitle"),
-      description: t("landingMetaDescription"),
-      url: "https://usha.se/taxi",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/taxi", {
+      og: {
+        title: t("landingMetaTitle"),
+        description: t("landingMetaDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

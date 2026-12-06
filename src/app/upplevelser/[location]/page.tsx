@@ -38,12 +38,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `Upplevelser i ${city} – Usha Platform`,
     description: `Hitta kreativa events, tjänster och upplevelser i ${city}. Dans, musik, fotografi och mer.`,
     ...(!count ? { robots: { index: false } } : {}),
-    ...(await indexablePage(`/upplevelser/${params.location}`)),
-    openGraph: {
-      title: `Upplevelser i ${city} – Usha Platform`,
-      description: `Hitta kreativa events och upplevelser i ${city}.`,
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/upplevelser/${params.location}`,
-    },
+    ...(await indexablePage(`/upplevelser/${params.location}`, {
+      og: {
+        title: `Upplevelser i ${city} – Usha Platform`,
+        description: `Hitta kreativa events och upplevelser i ${city}.`,
+      },
+    })),
   };
 }
 

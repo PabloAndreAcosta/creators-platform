@@ -11,6 +11,8 @@ import {
   localizedUrl,
   buildIndexable,
   homeHeadLinks,
+  homeOpenGraph,
+  DEFAULT_OG_IMAGE,
   type HeadLink,
   indexablePage,
   localizedSitemapEntries,
@@ -89,6 +91,67 @@ describe("buildIndexable", () => {
   });
 });
 
+describe("og:url följer canonical", () => {
+  const path = "/kalender";
+
+  it("og:url === canonical och og:locale = språkversionen", () => {
+    const cases = [
+      [null, "sv_SE"],
+      ["sv", "sv_SE"],
+      ["en", "en_US"],
+      ["es", "es_ES"],
+    ] as const;
+    for (const [l, ogLocale] of cases) {
+      const m = buildIndexable(path, l);
+      expect(m.openGraph.url).toBe(m.alternates.canonical);
+      expect((m.openGraph as { locale?: string }).locale).toBe(ogLocale);
+    }
+  });
+
+  it("låst språk → og:url = ren adress, og:locale = det låsta språket", () => {
+    const m = buildIndexable("/event/x", "en", { fixedLocale: "es" });
+    expect(m.openGraph.url).toBe(`${SITE_URL}/event/x`);
+    expect(m.openGraph.url).toBe(m.alternates.canonical);
+    expect((m.openGraph as { locale?: string }).locale).toBe("es_ES");
+  });
+
+  it("sidans eget kort behålls, men url/locale kommer alltid från canonical", () => {
+    const og = { title: "Kväll", type: "profile" as const, images: [{ url: "https://x/y.png" }] };
+    const m = buildIndexable(path, "en", { og });
+    expect(m.openGraph).toMatchObject({ title: "Kväll", type: "profile", siteName: "Usha Platform" });
+    expect((m.openGraph as { images?: unknown }).images).toEqual(og.images);
+    expect(m.openGraph.url).toBe(`${SITE_URL}${path}?lang=en`);
+  });
+
+  it("utan eget kort → sajtens standardbild (layoutens bild tappas annars)", () => {
+    const m = buildIndexable(path, null);
+    expect((m.openGraph as { images?: unknown }).images).toEqual([DEFAULT_OG_IMAGE]);
+  });
+});
+
+// Vakt: en sida som använder indexablePage får inte sätta openGraph själv –
+// då ersätts det som indexablePage byggde och og:url blir fast igen.
+describe("sidor med indexablePage sätter inte openGraph själva", () => {
+  it("inget openGraph: i generateMetadata vid sidan av indexablePage", async () => {
+    const fs = await import("node:fs");
+    const nodePath = await import("node:path");
+    const appDir = nodePath.resolve(__dirname, "../../../app");
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of fs.readdirSync(dir)) {
+        const p = nodePath.join(dir, name);
+        if (fs.statSync(p).isDirectory()) walk(p);
+        else if (name === "page.tsx") {
+          const src = fs.readFileSync(p, "utf8");
+          if (/indexablePage\(/.test(src) && /openGraph\s*:/.test(src)) offenders.push(nodePath.relative(appDir, p));
+        }
+      }
+    };
+    walk(appDir);
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("indexablePage", () => {
   beforeEach(() => headerValues.clear());
 
@@ -99,6 +162,13 @@ describe("indexablePage", () => {
 
   it("utan header → ren adress", async () => {
     expect((await indexablePage("/om")).alternates?.canonical).toBe(`${SITE_URL}/om`);
+  });
+
+  it("og:url följer ?lang från headern", async () => {
+    headerValues.set(URL_LANG_HEADER, "en");
+    const m = await indexablePage("/om", { og: { title: "Om" } });
+    expect(m.openGraph.url).toBe(`${SITE_URL}/om?lang=en`);
+    expect(m.openGraph.url).toBe(m.alternates.canonical);
   });
 
   it("ogiltigt värde ignoreras", async () => {
@@ -164,15 +234,15 @@ describe("startsidan", () => {
     links.filter((l) => l.rel === rel && l.hrefLang === lang).map((l) => l.href);
 
   it("?lang=en/es har egen canonical, ren adress och ?lang=sv → usha.se/", () => {
-    expect(href(homeHeadLinks("en"), "canonical")).toEqual([`${SITE_URL}/?lang=en`]);
-    expect(href(homeHeadLinks("es"), "canonical")).toEqual([`${SITE_URL}/?lang=es`]);
-    expect(href(homeHeadLinks(null), "canonical")).toEqual([`${SITE_URL}/`]);
-    expect(href(homeHeadLinks("sv"), "canonical")).toEqual([`${SITE_URL}/`]);
+    expect(href(homeHeadLinks("en").links, "canonical")).toEqual([`${SITE_URL}/?lang=en`]);
+    expect(href(homeHeadLinks("es").links, "canonical")).toEqual([`${SITE_URL}/?lang=es`]);
+    expect(href(homeHeadLinks(null).links, "canonical")).toEqual([`${SITE_URL}/`]);
+    expect(href(homeHeadLinks("sv").links, "canonical")).toEqual([`${SITE_URL}/`]);
   });
 
   it("exakt en canonical och en hreflang per språk + x-default", () => {
     for (const l of [null, "sv", "en", "es"] as const) {
-      const links = homeHeadLinks(l);
+      const { links } = homeHeadLinks(l);
       expect(links.filter((x) => x.rel === "canonical")).toHaveLength(1);
       expect(Object.fromEntries(links.filter((x) => x.rel === "alternate").map((x) => [x.hrefLang, x.href]))).toEqual({
         sv: `${SITE_URL}/`,
@@ -181,6 +251,35 @@ describe("startsidan", () => {
         "x-default": `${SITE_URL}/`,
       });
     }
+  });
+
+  it("og:url === canonical för varje språkversion av startsidan", () => {
+    for (const l of [null, "sv", "en", "es"] as const) {
+      const { links, ogUrl } = homeHeadLinks(l);
+      expect(ogUrl).toBe(href(links, "canonical")[0]);
+    }
+    expect(homeHeadLinks("en").ogUrl).toBe(`${SITE_URL}/?lang=en`);
+  });
+
+  it("Nexts resolver stryker ?lang även ur og:url på / – därför renderas den i Home()", async () => {
+    const mod = await import("next/dist/lib/metadata/resolvers/resolve-opengraph.js");
+    const r = await mod.resolveOpenGraph(
+      { url: `${SITE_URL}/?lang=en` },
+      new URL(SITE_URL),
+      Promise.resolve("/"),
+      { trailingSlash: false, isStaticMetadataRouteFile: false },
+      null
+    );
+    expect(String(r?.url)).toBe(SITE_URL);
+  });
+
+  it("homeOpenGraph ger og:locale men ingen url (exakt en og:url-tagg)", async () => {
+    headerValues.set(URL_LANG_HEADER, "es");
+    const og = await homeOpenGraph({ title: "T" });
+    expect(og).not.toHaveProperty("url");
+    expect(og.locale).toBe("es_ES");
+    expect(og.title).toBe("T");
+    headerValues.clear();
   });
 
   it("Nexts resolver stryker ?lang på rotsökvägen – därför går startsidan förbi den", async () => {
@@ -202,5 +301,8 @@ describe("startsidan", () => {
     const src = fs.readFileSync(path.resolve(__dirname, "../../../app/page.tsx"), "utf8");
     expect(src).not.toMatch(/indexablePage\(|alternates\s*:/);
     expect(src).toMatch(/homeHeadLinksForRequest\(\)/);
+    // og:url renderas i Home() – openGraph i metadata får ingen egen url.
+    expect(src).toMatch(/<meta property="og:url" content=\{head\.ogUrl\} \/>/);
+    expect(src).not.toMatch(/url:\s*"https:\/\/usha\.se"\s*,\s*\n\s*type/);
   });
 });

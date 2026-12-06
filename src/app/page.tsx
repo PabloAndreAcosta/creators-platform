@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Ticket } from "lucide-react";
 import { safeJsonLd } from "@/lib/json-ld";
 import { getSocialLinks } from "@/lib/follows/social-links";
@@ -15,15 +15,12 @@ import { Footer } from "@/components/landing/footer";
 import { AudienceDoors } from "@/components/landing/audience-doors";
 import { RedirectIfAuthed } from "@/components/landing/redirect-if-authed";
 import { HeroVideo } from "@/components/landing/hero-video";
-import { homeHeadLinksForRequest } from "@/lib/seo/metadata";
-
-const OG_LOCALE: Record<string, string> = { sv: "sv_SE", en: "en_US", es: "es_ES" };
+import { homeHeadLinksForRequest, homeOpenGraph } from "@/lib/seo/metadata";
 
 // The home page leads with the ecosystem/cycle idea (not the event tooling,
 // which now lives on /for-kreatorer). Title/description follow the visitor's
 // resolved locale — an English body must not ship a Swedish <title>.
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
   const t = await getTranslations("landing.meta");
   const title = t("title");
   const description = t("description");
@@ -33,15 +30,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     // Ingen `alternates` här: Nexts resolver stryker ?lang på rotsökvägen.
-    // Canonical och hreflang renderas i Home() via homeHeadLinksForRequest.
-    openGraph: {
-      title,
-      description: ogDescription,
-      url: "https://usha.se",
-      type: "website",
-      locale: OG_LOCALE[locale] ?? "sv_SE",
-      siteName: "Usha Platform",
-    },
+    // Canonical, hreflang och og:url renderas i Home() via
+    // homeHeadLinksForRequest; openGraph här bär inget `url` (en enda og:url).
+    openGraph: await homeOpenGraph({ title, description: ogDescription }),
     twitter: {
       card: "summary_large_image",
       title,
@@ -231,17 +222,18 @@ export default async function Home() {
     links.instagram,
     links.tiktok,
   ].filter((u): u is string => !!u);
-  const headLinks = await homeHeadLinksForRequest();
+  const head = await homeHeadLinksForRequest();
 
   return (
     // overflow-x-clip: decorative blur glows are wider than a phone screen; without
     // clipping they overflow horizontally, which widens the layout viewport and
     // pushes the fixed nav's hamburger button off-screen on mobile.
     <main className="overflow-x-clip">
-      {/* Canonical + hreflang. React 19 lyfter <link> till <head>. */}
-      {headLinks.map((l) => (
+      {/* Canonical + hreflang + og:url. React 19 lyfter <link> och <meta> till <head>. */}
+      {head.links.map((l) => (
         <link key={`${l.rel}-${l.hrefLang ?? ""}`} rel={l.rel} href={l.href} hrefLang={l.hrefLang} />
       ))}
+      <meta property="og:url" content={head.ogUrl} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd(sameAs)) }}

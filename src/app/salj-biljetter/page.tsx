@@ -12,14 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    ...(await indexablePage("/salj-biljetter")),
-    openGraph: {
-      title: t("ogTitle"),
-      description: t("ogDescription"),
-      url: "https://usha.se/salj-biljetter",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/salj-biljetter", {
+      og: {
+        title: t("ogTitle"),
+        description: t("ogDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

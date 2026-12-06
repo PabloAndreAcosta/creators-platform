@@ -307,7 +307,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const eventLocale = listing.content_language ?? (await getLocale());
   const t = await getTranslations({ locale: eventLocale, namespace: "eventPage" });
   const image = listing.image_url ?? FALLBACK_IMAGE;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se";
   // Förhandsvisningen i WhatsApp, Facebook och iMessage klipps efter ett par
   // rader. Faktaraden först: när och var kvällen hålls är mer värt där än
   // brödtextens inledning — som dessutom kan vara en stiliserad rubrik, eller
@@ -349,14 +348,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       // Värden har låst språket: sidan ser likadan ut på alla ?lang, så det
       // finns bara en version att peka ut.
       fixedLocale: asLocale(listing.content_language),
+      og: {
+        title: shareTitle,
+        description: shareDescription,
+        type: "website",
+        images: [{ url: image, width: 1200, height: 630, alt: listing.title }],
+      },
     })),
-    openGraph: {
-      title: shareTitle,
-      description: shareDescription,
-      url: `${appUrl}/event/${slug}`,
-      type: "website",
-      images: [{ url: image, width: 1200, height: 630, alt: listing.title }],
-    },
     twitter: {
       card: "summary_large_image",
       title: shareTitle,

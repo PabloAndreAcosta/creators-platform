@@ -9,13 +9,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Cookiepolicy – Usha Platform",
     description: "Hur Usha Platform använder cookies.",
-    ...(await indexablePage("/cookies")),
-    openGraph: {
-      title: "Cookiepolicy – Usha Platform",
-      description: "Hur Usha Platform använder cookies.",
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/cookies`,
-      type: "website",
-    },
+    ...(await indexablePage("/cookies", {
+      og: {
+        title: "Cookiepolicy – Usha Platform",
+        description: "Hur Usha Platform använder cookies.",
+        type: "website",
+      },
+    })),
   };
 }
 

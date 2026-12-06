@@ -13,8 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    ...(await indexablePage("/jobba")),
-    openGraph: { title: t("metaTitle"), description: t("metaDescription"), url: "https://usha.se/jobba", type: "website", siteName: "Usha Platform" },
+    ...(await indexablePage("/jobba", { og: { title: t("metaTitle"), description: t("metaDescription"), type: "website", siteName: "Usha Platform" } })),
   };
 }
 

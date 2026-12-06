@@ -32,14 +32,14 @@ import { fetchListingThemes } from "@/lib/listings/theme";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("calendar");
   return {
-    ...(await indexablePage("/kalender")),
+    ...(await indexablePage("/kalender", {
+      og: {
+        title: t("metaTitle"),
+        description: t("metaDescription"),
+      },
+    })),
     title: t("metaTitle"),
     description: t("metaDescription"),
-    openGraph: {
-      title: t("metaTitle"),
-      description: t("metaDescription"),
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/kalender`,
-    },
   };
 }
 

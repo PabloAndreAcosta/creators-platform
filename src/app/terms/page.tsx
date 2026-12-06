@@ -10,13 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${t("title")} – Usha Platform`,
     description: "Användarvillkor för Usha Platform (usha.se).",
-    ...(await indexablePage("/terms")),
-    openGraph: {
-      title: `${t("title")} – Usha Platform`,
-      description: "Användarvillkor för Usha Platform (usha.se).",
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/terms`,
-      type: "website",
-    },
+    ...(await indexablePage("/terms", {
+      og: {
+        title: `${t("title")} – Usha Platform`,
+        description: "Användarvillkor för Usha Platform (usha.se).",
+        type: "website",
+      },
+    })),
   };
 }
 

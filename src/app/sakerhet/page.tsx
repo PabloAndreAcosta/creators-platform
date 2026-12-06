@@ -6,12 +6,10 @@ import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("securityPage");
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se";
   return {
     title: `${t("title")} – Usha Platform`,
     description: t("metaDescription"),
-    ...(await indexablePage("/sakerhet")),
-    openGraph: { title: `${t("title")} – Usha Platform`, description: t("metaDescription"), url: `${base}/sakerhet`, type: "website" },
+    ...(await indexablePage("/sakerhet", { og: { title: `${t("title")} – Usha Platform`, description: t("metaDescription"), type: "website" } })),
   };
 }
 
