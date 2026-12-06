@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CATEGORY_LABELS } from "@/lib/categories";
+import { organizerDisplayName } from "@/lib/listings/organizer";
 
 interface SearchListing {
   id: string;
@@ -13,6 +14,7 @@ interface SearchListing {
   category: string;
   price: number | null;
   user_id: string;
+  organizer_name: string | null;
   profiles: { full_name: string | null } | null;
 }
 
@@ -203,7 +205,6 @@ export function SearchBar({ onSearch }: SearchBarProps) {
                 {t("eventsAndServices")}
               </p>
               {listings.map((l) => {
-                const creator = l.profiles as { full_name: string | null } | null;
                 return (
                   <Link
                     key={l.id}
@@ -214,7 +215,7 @@ export function SearchBar({ onSearch }: SearchBarProps) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{l.title}</p>
                       <p className="text-[11px] text-[var(--usha-muted)]">
-                        {creator?.full_name || t("creator")} · {CATEGORY_LABELS[l.category] || l.category}
+                        {organizerDisplayName(l, t("creator"))} · {CATEGORY_LABELS[l.category] || l.category}
                       </p>
                     </div>
                     {l.price != null && (
