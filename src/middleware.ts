@@ -15,7 +15,8 @@ export async function middleware(request: NextRequest) {
   //    Same resolution as i18n/request.ts, so persisting it here doesn't lock
   //    the page to the wrong language on the second load.
   // ?lang=sv|en|es i adressen är språkvalet hreflang pekar på. Det vinner över
-  // cookien, och skrivs till cookien så resten av besöket följer med.
+  // cookien men skrivs INTE till den (localeCookie blir urlLocale nedan), så
+  // språkversionerna går att svara ur edge-cachen (lib/cache/public-pages.ts).
   const urlLocale = asLocale(request.nextUrl.searchParams.get("lang"));
   const localeCookie = urlLocale ?? request.cookies.get(LOCALE_COOKIE_NAME)?.value;
   const fallback = isLikelyBot(request.headers.get("user-agent")) ? "sv" : "en";
