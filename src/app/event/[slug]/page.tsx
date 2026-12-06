@@ -50,7 +50,7 @@ import { FollowButton } from "@/components/follow-button";
 import { EmailFollowForm } from "@/components/email-follow-form";
 import { FollowUs } from "@/components/follow-us";
 import { getCreditLedgerBalance } from "@/lib/credits/balance";
-import { indexable } from "@/lib/seo/metadata";
+import { asLocale, indexablePage } from "@/lib/seo/metadata";
 
 export const revalidate = 60;
 
@@ -345,7 +345,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     // Kvällen bor på sin egen adress även när besökaren kom in via seriens
     // slug (som omdirigerar hit) eller via /listing/<id>. Utan canonical får
     // sökmotorn välja mellan tre adresser till samma innehåll.
-    ...indexable(`/event/${listing.slug ?? listing.id}`),
+    ...(await indexablePage(`/event/${listing.slug ?? listing.id}`, {
+      // Värden har låst språket: sidan ser likadan ut på alla ?lang, så det
+      // finns bara en version att peka ut.
+      fixedLocale: asLocale(listing.content_language),
+    })),
     openGraph: {
       title: shareTitle,
       description: shareDescription,

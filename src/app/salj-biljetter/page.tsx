@@ -5,13 +5,14 @@ import { Check, Ticket, QrCode, Layers, Users, BellRing, Receipt, ArrowRight } f
 import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { PayoutCalculator } from "@/components/landing/payout-calculator";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sellTickets");
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/salj-biljetter" },
+    ...(await indexablePage("/salj-biljetter")),
     openGraph: {
       title: t("ogTitle"),
       description: t("ogDescription"),

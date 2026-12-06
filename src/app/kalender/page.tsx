@@ -22,7 +22,7 @@ import { FollowButton } from "@/components/follow-button";
 import { loadEveningCrew } from "@/lib/taxi/crew";
 import { EveningCrew } from "@/components/evening-crew";
 import { FollowUs } from "@/components/follow-us";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 import { fetchListingThemes } from "@/lib/listings/theme";
 
 // Publik kalender. Ingen filtrering, ingen sortering att välja — bara vad som
@@ -32,7 +32,7 @@ import { fetchListingThemes } from "@/lib/listings/theme";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("calendar");
   return {
-    ...indexable("/kalender"),
+    ...(await indexablePage("/kalender")),
     title: t("metaTitle"),
     description: t("metaDescription"),
     openGraph: {

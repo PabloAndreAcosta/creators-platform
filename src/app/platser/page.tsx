@@ -7,6 +7,7 @@ import { SiteNav } from "@/components/landing/site-nav";
 import { SeoFooter } from "@/components/seo-footer";
 import { loadVenueDirectory } from "@/lib/venues/directory";
 import { stockholmDay } from "@/lib/tickets/event-day";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const revalidate = 300;
 
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("meta.title"),
     description: t("meta.description"),
-    alternates: { canonical: "/platser" },
+    ...(await indexablePage("/platser")),
     openGraph: {
       title: t("meta.ogTitle"),
       description: t("meta.ogDescription"),

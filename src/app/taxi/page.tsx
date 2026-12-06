@@ -9,6 +9,7 @@ import { loadMyUpcomingShifts, loadUpcomingEvenings } from "@/lib/taxi/data";
 import { BookingDeadlineNote, FreeEntryNotice, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
 import { stockholmToday } from "@/lib/time";
 import { shiftRoleName } from "@/lib/taxi/roles";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("landingMetaTitle"),
     description: t("landingMetaDescription"),
-    alternates: { canonical: "/taxi" },
+    ...(await indexablePage("/taxi")),
     openGraph: {
       title: t("landingMetaTitle"),
       description: t("landingMetaDescription"),

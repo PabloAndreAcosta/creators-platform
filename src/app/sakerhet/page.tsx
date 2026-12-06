@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("securityPage");
@@ -9,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${t("title")} – Usha Platform`,
     description: t("metaDescription"),
-    alternates: { canonical: "/sakerhet" },
+    ...(await indexablePage("/sakerhet")),
     openGraph: { title: `${t("title")} – Usha Platform`, description: t("metaDescription"), url: `${base}/sakerhet`, type: "website" },
   };
 }

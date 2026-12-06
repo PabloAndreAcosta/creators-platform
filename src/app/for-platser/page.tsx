@@ -21,6 +21,7 @@ import { Trust } from "@/components/landing/trust";
 import { Footer } from "@/components/landing/footer";
 import { Faq } from "@/components/landing/faq";
 import { RedirectIfAuthed } from "@/components/landing/redirect-if-authed";
+import { indexablePage } from "@/lib/seo/metadata";
 
 /**
  * Sidan för lokaler. Den ska svara på det en lokal undrar innan den hör av
@@ -48,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: "/for-platser" },
+    ...(await indexablePage("/for-platser")),
     openGraph: { title, description, url: "https://usha.se/for-platser", type: "website", locale: "sv_SE", siteName: "Usha Platform" },
   };
 }

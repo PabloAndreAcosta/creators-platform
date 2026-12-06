@@ -25,7 +25,7 @@ import { EventMap } from "@/components/event-map";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { canReceivePayments } from "@/lib/payments/beta-gate";
 import { loadPayeeEligibility } from "@/lib/payments/load-payee";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 import { plainDescription, serviceJsonLd } from "@/lib/seo/event-json-ld";
 
 const LISTING_COLUMNS =
@@ -63,7 +63,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `${listing.title} – Usha Platform`,
     description,
     ...(isThin ? { robots: { index: false } } : {}),
-    ...indexable(`/listing/${listing.slug ?? listing.id}`),
+    ...(await indexablePage(`/listing/${listing.slug ?? listing.id}`)),
     openGraph: {
       title: `${listing.title} – Usha Platform`,
       description,

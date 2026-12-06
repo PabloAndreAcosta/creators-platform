@@ -8,7 +8,7 @@ import { PerkList, PerkProviderInvite } from "@/components/perks/perk-list";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { isPerkEligible } from "@/lib/perks/eligibility";
 import { loadPerkOffers } from "@/lib/perks/load";
-import { languageAlternates } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 
 /**
  * Förmånssidan, publik. Förklarar förmånerna och visar dem låsta för den som
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: "/formaner", languages: languageAlternates("/formaner") },
+    ...(await indexablePage("/formaner")),
     openGraph: { title, description, url: "https://usha.se/formaner", type: "website", locale: "sv_SE", siteName: "Usha Platform" },
   };
 }

@@ -10,6 +10,7 @@ import { approvalScopeKey } from "@/lib/taxi/approvals";
 import { DjWishes } from "@/app/event/[slug]/dj-wishes";
 import { PollCard } from "@/components/polls/poll-card";
 import { loadPublicPolls } from "@/lib/polls/data";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/tyck-till" },
+    ...(await indexablePage("/tyck-till")),
     openGraph: {
       title: t("metaTitle"),
       description: t("metaDescription"),

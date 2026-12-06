@@ -26,7 +26,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readShareToken, shareTokenMatches } from "@/lib/profiles/share-link";
 import { isAdminById } from "@/lib/admin/check";
 import { InstructorMinutesCard } from "@/components/instructor-minutes-card";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 import { visibleVenueEvents, formatEventDate, isTestEvent } from "@/lib/venues/public-events";
 import { isCancelled } from "@/lib/entrance/door-link";
 import { stockholmDay } from "@/lib/tickets/event-day";
@@ -75,7 +75,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     // Profilen nås som /creators/<id>, /creators/<slug> och via kreatörens
     // korta /<slug> (som omdirigerar hit). Sluggen är den adress vi vill ha
     // indexerad när den finns.
-    ...indexable(`/creators/${profile.slug || profile.id}`),
+    ...(await indexablePage(`/creators/${profile.slug || profile.id}`)),
     openGraph: {
       title: t("metaTitleOg", { name: profile.full_name || t("creatorFallbackName") }),
       description,

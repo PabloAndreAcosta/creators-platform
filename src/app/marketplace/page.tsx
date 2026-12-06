@@ -9,6 +9,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Clock, SlidersHorizontal, X, Star, ShieldCheck, Sparkles, Building2 } from "lucide-react";
+import { indexablePage } from "@/lib/seo/metadata";
 
 const OG_LOCALE: Record<string, string> = { sv: "sv_SE", en: "en_US", es: "es_ES" };
 
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: "/marketplace" },
+    ...(await indexablePage("/marketplace")),
     // Own openGraph block: without it this page inherits the root layout's and
     // would report og:url = the start page.
     openGraph: {

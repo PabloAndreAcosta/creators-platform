@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { expiredSetCookieHeader } from "@/lib/supabase/auth-cookies";
 import { locales, LOCALE_COOKIE_NAME, detectLocaleFromAcceptLanguage, isLikelyBot } from "@/i18n/config";
-import { asLocale } from "@/lib/seo/metadata";
+import { asLocale, URL_LANG_HEADER } from "@/lib/seo/locale";
 import { REF_COOKIE, REF_COOKIE_MAX_AGE, normalizeRefCode } from "@/lib/affiliate/attribution";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { UTM_COOKIE, UTM_COOKIE_MAX_AGE, readUtmFromParams, hasUtm, serializeUtm } from "@/lib/analytics/utm";
@@ -26,6 +26,11 @@ export async function middleware(request: NextRequest) {
   // Språket måste nå i18n/request.ts, som bara ser headers — inte URL:en.
   const requestHeaders = new Headers(request.headers);
   if (urlLocale) requestHeaders.set("x-usha-lang", urlLocale);
+  // Canonical följer ?lang i ADRESSEN (lib/seo/metadata.ts). x-usha-lang går
+  // inte att använda till det: edge-cachen nedan sätter den även utan ?lang.
+  // Raderas först så att en inkommande header aldrig kan styra canonical.
+  requestHeaders.delete(URL_LANG_HEADER);
+  if (urlLocale) requestHeaders.set(URL_LANG_HEADER, urlLocale);
   // Sidan som efterfrågades, så att /app-layouten kan skicka en utloggad
   // besökare till /login?next=… och tillbaka hit efter inloggningen.
   requestHeaders.set("x-usha-path", request.nextUrl.pathname + request.nextUrl.search);

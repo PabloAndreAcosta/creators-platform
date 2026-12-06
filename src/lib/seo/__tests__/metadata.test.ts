@@ -1,5 +1,22 @@
-import { describe, it, expect } from "vitest";
-import { absoluteUrl, languageAlternates, indexable, notIndexable, asLocale, SITE_URL } from "../metadata";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const headerValues = new Map<string, string>();
+vi.mock("next/headers", () => ({
+  headers: async () => ({ get: (k: string) => headerValues.get(k) ?? null }),
+}));
+
+import {
+  absoluteUrl,
+  languageAlternates,
+  localizedUrl,
+  buildIndexable,
+  indexablePage,
+  localizedSitemapEntries,
+  notIndexable,
+  asLocale,
+  SITE_URL,
+  URL_LANG_HEADER,
+} from "../metadata";
 
 describe("absoluteUrl", () => {
   it("gör relativa vägar absoluta och lämnar absoluta i fred", () => {
@@ -9,31 +26,118 @@ describe("absoluteUrl", () => {
   });
 });
 
+describe("localizedUrl", () => {
+  it("svenska bor på den rena adressen, en/es på ?lang=", () => {
+    expect(localizedUrl("/kalender", "sv")).toBe(`${SITE_URL}/kalender`);
+    expect(localizedUrl("/kalender", "en")).toBe(`${SITE_URL}/kalender?lang=en`);
+    expect(localizedUrl("/kalender", "es")).toBe(`${SITE_URL}/kalender?lang=es`);
+  });
+
+  it("använder & när adressen redan har en frågesträng", () => {
+    expect(localizedUrl("/upplevelser?category=dance", "en")).toBe(
+      `${SITE_URL}/upplevelser?category=dance&lang=en`
+    );
+  });
+});
+
 describe("languageAlternates", () => {
-  it("ger en adress per språk plus x-default", () => {
-    const alts = languageAlternates("/kalender");
-    expect(alts).toEqual({
-      sv: `${SITE_URL}/kalender?lang=sv`,
+  it("ger en adress per språk plus x-default, aldrig ?lang=sv", () => {
+    expect(languageAlternates("/kalender")).toEqual({
+      sv: `${SITE_URL}/kalender`,
       en: `${SITE_URL}/kalender?lang=en`,
       es: `${SITE_URL}/kalender?lang=es`,
       "x-default": `${SITE_URL}/kalender`,
     });
   });
+});
 
-  it("använder & när adressen redan har en frågesträng", () => {
-    expect(languageAlternates("/upplevelser?category=dance").sv).toBe(
-      `${SITE_URL}/upplevelser?category=dance&lang=sv`
+describe("buildIndexable", () => {
+  const path = "/event/the-lab";
+
+  it("ren adress → canonical = ren adress", () => {
+    expect(buildIndexable(path, null).alternates?.canonical).toBe(`${SITE_URL}${path}`);
+  });
+
+  it("?lang=sv → canonical = ren adress (ingen svensk dubblett)", () => {
+    expect(buildIndexable(path, "sv").alternates?.canonical).toBe(`${SITE_URL}${path}`);
+  });
+
+  it("?lang=en/es → egen canonical, så hreflang inte ignoreras", () => {
+    expect(buildIndexable(path, "en").alternates?.canonical).toBe(`${SITE_URL}${path}?lang=en`);
+    expect(buildIndexable(path, "es").alternates?.canonical).toBe(`${SITE_URL}${path}?lang=es`);
+  });
+
+  it("canonical finns alltid bland hreflang-adresserna", () => {
+    for (const l of ["sv", "en", "es"] as const) {
+      const a = buildIndexable(path, l).alternates!;
+      expect(Object.values(a.languages ?? {})).toContain(a.canonical);
+    }
+  });
+
+  it("samma hreflang-uppsättning oavsett vilken version som renderas", () => {
+    expect(buildIndexable(path, "en").alternates?.languages).toEqual(
+      buildIndexable(path, null).alternates?.languages
     );
+  });
+
+  it("låst språk → en version: ren canonical, inga alternativ", () => {
+    const a = buildIndexable(path, "en", { fixedLocale: "es" }).alternates!;
+    expect(a.canonical).toBe(`${SITE_URL}${path}`);
+    expect(a.languages).toBeUndefined();
   });
 });
 
-describe("indexable och notIndexable", () => {
-  it("pekar ut canonical och språken", () => {
-    const m = indexable("/event/the-lab");
-    expect(m.alternates?.canonical).toBe(`${SITE_URL}/event/the-lab`);
-    expect(Object.keys(m.alternates?.languages ?? {})).toContain("x-default");
+describe("indexablePage", () => {
+  beforeEach(() => headerValues.clear());
+
+  it("läser ?lang från middleware-headern", async () => {
+    headerValues.set(URL_LANG_HEADER, "en");
+    expect((await indexablePage("/om")).alternates?.canonical).toBe(`${SITE_URL}/om?lang=en`);
   });
 
+  it("utan header → ren adress", async () => {
+    expect((await indexablePage("/om")).alternates?.canonical).toBe(`${SITE_URL}/om`);
+  });
+
+  it("ogiltigt värde ignoreras", async () => {
+    headerValues.set(URL_LANG_HEADER, "de");
+    expect((await indexablePage("/om")).alternates?.canonical).toBe(`${SITE_URL}/om`);
+  });
+});
+
+describe("localizedSitemapEntries", () => {
+  it("en post per språkversion, alla med samma hreflang", () => {
+    const out = localizedSitemapEntries({ url: `${SITE_URL}/kalender`, priority: 0.8 });
+    expect(out.map((e) => e.url)).toEqual([
+      `${SITE_URL}/kalender`,
+      `${SITE_URL}/kalender?lang=en`,
+      `${SITE_URL}/kalender?lang=es`,
+    ]);
+    for (const e of out) {
+      expect(e.priority).toBe(0.8);
+      expect(e.alternates?.languages).toEqual(languageAlternates("/kalender"));
+    }
+  });
+
+  it("startsidan utan avslutande snedstreck blir /", () => {
+    expect(localizedSitemapEntries({ url: SITE_URL })[0].url).toBe(`${SITE_URL}/`);
+  });
+
+  it("låst språk → en enda post utan alternativ", () => {
+    const entry = { url: `${SITE_URL}/event/x` };
+    expect(localizedSitemapEntries(entry, { fixedLocale: "sv" })).toEqual([entry]);
+  });
+
+  it("sitemapens adresser är exakt sidornas canonicals", () => {
+    const urls = localizedSitemapEntries({ url: `${SITE_URL}/om` }).map((e) => e.url);
+    const canonicals = [null, "en", "es"].map(
+      (l) => buildIndexable("/om", l as "en" | "es" | null).alternates?.canonical
+    );
+    expect(urls).toEqual(canonicals);
+  });
+});
+
+describe("notIndexable", () => {
   it("håller kvitton och bekräftelser utanför index men följer länkar", () => {
     expect(notIndexable().robots).toEqual({ index: false, follow: true });
   });

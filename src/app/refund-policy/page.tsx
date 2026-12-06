@@ -1,13 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 
-export const metadata = {
-  ...indexable("/refund-policy"),
-  title: "Återbetalningspolicy | Usha Platform",
-  description: "Så fungerar avbokning och återbetalning på Usha Platform.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    ...(await indexablePage("/refund-policy")),
+    title: "Återbetalningspolicy | Usha Platform",
+    description: "Så fungerar avbokning och återbetalning på Usha Platform.",
+  };
+}
 
 export default async function RefundPolicyPage() {
   const t = await getTranslations("refundPolicy");
