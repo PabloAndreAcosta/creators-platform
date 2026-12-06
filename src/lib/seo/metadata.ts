@@ -79,7 +79,7 @@ export function buildIndexable(
   canonicalPath: string,
   urlLocale: Locale | null,
   opts: IndexableOptions = {}
-): Pick<Metadata, "alternates"> {
+): IndexableMetadata {
   if (opts.fixedLocale) {
     return { alternates: { canonical: absoluteUrl(canonicalPath) } };
   }
@@ -91,6 +91,40 @@ export function buildIndexable(
   };
 }
 
+type IndexableMetadata = Pick<Metadata, "alternates">;
+
+export type HeadLink = { rel: "canonical" | "alternate"; href: string; hrefLang?: string };
+
+/**
+ * Startsidans canonical + hreflang som färdiga <link>-taggar.
+ *
+ * Startsidan kan inte gå via `alternates` i metadata. Nexts resolver gör om
+ * varje URL vars sökväg är "/" till bara origin och kastar frågesträngen
+ * (next/dist/lib/metadata/resolvers/resolve-url.js:
+ * `result.pathname === '/' ? result.origin : result.href`). Då blir
+ * "https://usha.se/?lang=en" till "https://usha.se", och alla tre
+ * språkversionerna pekar ut samma canonical och samma hreflang.
+ *
+ * Att nollställa metadataBase för sidan räddar länkarna men flyttar og:image
+ * till Nexts reservbas (localhost/preview-domänen), så startsidan renderar
+ * taggarna själv i stället. React 19 lyfter <link> till <head>. Samma modell,
+ * samma funktion (buildIndexable) – bara utan Nexts omskrivning.
+ */
+export function homeHeadLinks(urlLocale: Locale | null): HeadLink[] {
+  const { alternates } = buildIndexable("/", urlLocale);
+  const links: HeadLink[] = [{ rel: "canonical", href: String(alternates!.canonical) }];
+  for (const [hrefLang, href] of Object.entries(alternates!.languages ?? {})) {
+    links.push({ rel: "alternate", hrefLang, href: String(href) });
+  }
+  return links;
+}
+
+/** homeHeadLinks för den aktuella förfrågan (?lang från middleware-headern). */
+export async function homeHeadLinksForRequest(): Promise<HeadLink[]> {
+  const h = await headers();
+  return homeHeadLinks(asLocale(h.get(URL_LANG_HEADER)));
+}
+
 /**
  * Det som sidorna använder i generateMetadata: läser ?lang från headern som
  * middleware satte och bygger canonical + hreflang. alternates slås inte
@@ -99,7 +133,7 @@ export function buildIndexable(
 export async function indexablePage(
   canonicalPath: string,
   opts: IndexableOptions = {}
-): Promise<Pick<Metadata, "alternates">> {
+): Promise<IndexableMetadata> {
   const h = await headers();
   return buildIndexable(canonicalPath, asLocale(h.get(URL_LANG_HEADER)), opts);
 }

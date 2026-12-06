@@ -38,7 +38,7 @@ describe("publika sidor anger canonical eller robots", () => {
   });
 
   it("ingen renderande sida saknar canonical/robots", () => {
-    const MARK = /canonical|indexablePage\(|notIndexable\(|privatePage\(|robots/;
+    const MARK = /canonical|indexablePage\(|homeHeadLinksForRequest\(|notIndexable\(|privatePage\(|robots/;
     const missing = pages.filter((page) => {
       const src = readFileSync(page, "utf8");
       // Ren omdirigering eller 404: inget att indexera.

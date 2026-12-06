@@ -10,6 +10,8 @@ import {
   languageAlternates,
   localizedUrl,
   buildIndexable,
+  homeHeadLinks,
+  type HeadLink,
   indexablePage,
   localizedSitemapEntries,
   notIndexable,
@@ -149,5 +151,56 @@ describe("asLocale", () => {
     expect(asLocale("es")).toBe("es");
     expect(asLocale("de")).toBeNull();
     expect(asLocale(null)).toBeNull();
+  });
+});
+
+/**
+ * Startsidan. Nexts resolver gör om "https://usha.se/?lang=en" till
+ * "https://usha.se" (sökväg "/" → bara origin, frågesträngen kastas), så
+ * startsidan renderar canonical + hreflang själv via homeHeadLinks.
+ */
+describe("startsidan", () => {
+  const href = (links: HeadLink[], rel: string, lang?: string) =>
+    links.filter((l) => l.rel === rel && l.hrefLang === lang).map((l) => l.href);
+
+  it("?lang=en/es har egen canonical, ren adress och ?lang=sv → usha.se/", () => {
+    expect(href(homeHeadLinks("en"), "canonical")).toEqual([`${SITE_URL}/?lang=en`]);
+    expect(href(homeHeadLinks("es"), "canonical")).toEqual([`${SITE_URL}/?lang=es`]);
+    expect(href(homeHeadLinks(null), "canonical")).toEqual([`${SITE_URL}/`]);
+    expect(href(homeHeadLinks("sv"), "canonical")).toEqual([`${SITE_URL}/`]);
+  });
+
+  it("exakt en canonical och en hreflang per språk + x-default", () => {
+    for (const l of [null, "sv", "en", "es"] as const) {
+      const links = homeHeadLinks(l);
+      expect(links.filter((x) => x.rel === "canonical")).toHaveLength(1);
+      expect(Object.fromEntries(links.filter((x) => x.rel === "alternate").map((x) => [x.hrefLang, x.href]))).toEqual({
+        sv: `${SITE_URL}/`,
+        en: `${SITE_URL}/?lang=en`,
+        es: `${SITE_URL}/?lang=es`,
+        "x-default": `${SITE_URL}/`,
+      });
+    }
+  });
+
+  it("Nexts resolver stryker ?lang på rotsökvägen – därför går startsidan förbi den", async () => {
+    // Slår detta test om (Next har lagat felet) kan startsidan gå tillbaka
+    // till indexablePage("/") i generateMetadata.
+    const mod = await import("next/dist/lib/metadata/resolvers/resolve-basics.js");
+    const r = await mod.resolveAlternates(
+      buildIndexable("/", "en").alternates,
+      new URL(SITE_URL),
+      Promise.resolve("/"),
+      { trailingSlash: false, isStaticMetadataRouteFile: false }
+    );
+    expect(r?.canonical?.url).toBe(SITE_URL);
+  });
+
+  it("startsidans generateMetadata sätter ingen alternates (inga dubbla canonical)", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(path.resolve(__dirname, "../../../app/page.tsx"), "utf8");
+    expect(src).not.toMatch(/indexablePage\(|alternates\s*:/);
+    expect(src).toMatch(/homeHeadLinksForRequest\(\)/);
   });
 });

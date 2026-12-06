@@ -15,7 +15,7 @@ import { Footer } from "@/components/landing/footer";
 import { AudienceDoors } from "@/components/landing/audience-doors";
 import { RedirectIfAuthed } from "@/components/landing/redirect-if-authed";
 import { HeroVideo } from "@/components/landing/hero-video";
-import { indexablePage } from "@/lib/seo/metadata";
+import { homeHeadLinksForRequest } from "@/lib/seo/metadata";
 
 const OG_LOCALE: Record<string, string> = { sv: "sv_SE", en: "en_US", es: "es_ES" };
 
@@ -32,7 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    ...(await indexablePage("/")),
+    // Ingen `alternates` här: Nexts resolver stryker ?lang på rotsökvägen.
+    // Canonical och hreflang renderas i Home() via homeHeadLinksForRequest.
     openGraph: {
       title,
       description: ogDescription,
@@ -230,12 +231,17 @@ export default async function Home() {
     links.instagram,
     links.tiktok,
   ].filter((u): u is string => !!u);
+  const headLinks = await homeHeadLinksForRequest();
 
   return (
     // overflow-x-clip: decorative blur glows are wider than a phone screen; without
     // clipping they overflow horizontally, which widens the layout viewport and
     // pushes the fixed nav's hamburger button off-screen on mobile.
     <main className="overflow-x-clip">
+      {/* Canonical + hreflang. React 19 lyfter <link> till <head>. */}
+      {headLinks.map((l) => (
+        <link key={`${l.rel}-${l.hrefLang ?? ""}`} rel={l.rel} href={l.href} hrefLang={l.hrefLang} />
+      ))}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd(sameAs)) }}
