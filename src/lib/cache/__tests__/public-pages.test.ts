@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decidePublicCache, anonymousCacheUrl, stripAnonParam } from "../public-pages";
+import { decidePublicCache, anonymousCacheUrl, stripAnonParam, stripLangParam } from "../public-pages";
 
 const base = {
   method: "GET",
@@ -87,6 +87,13 @@ describe("anonymousCacheUrl", () => {
   it("skriver över en inskickad _anon så att språket alltid är det lösta", () => {
     const u = anonymousCacheUrl(new URL("https://usha.se/?_anon=es"), "sv");
     expect(u.searchParams.getAll("_anon")).toEqual(["sv"]);
+  });
+});
+
+describe("stripLangParam", () => {
+  it("tar bort varje lang och lämnar resten", () => {
+    expect(stripLangParam(new URL("https://usha.se/kalender?lang=en&lang=es&location=Stockholm")).toString()).toBe("https://usha.se/kalender?location=Stockholm");
+    expect(stripLangParam(new URL("https://usha.se/?lang=de")).toString()).toBe("https://usha.se/");
   });
 });
 

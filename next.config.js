@@ -17,7 +17,9 @@ const ANON_CACHE_MISSING = [
   { type: "cookie", key: `${SUPABASE_AUTH_COOKIE}-code-verifier` },
   { type: "cookie", key: "usha-theme" },
   { type: "query", key: "ref" },
-  { type: "query", key: "lang" },
+  // lang står INTE här: ?lang=sv|en|es är språkversionernas egna adresser och
+  // cachas. Ogiltigt eller dubbelt ?lang skickar middleware till adressen utan
+  // lang (src/lib/cache/public-pages.ts), så det renderas aldrig under direktivet.
   ...["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"].map((k) => ({ type: "query", key: k })),
 ];
 if (ANON_CACHE_MISSING.length > 16) throw new Error("Vercel tillåter högst 16 has/missing-villkor per regel");

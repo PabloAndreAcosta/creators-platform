@@ -15,7 +15,10 @@
  *   - ?lang=sv|en|es cachas: det är språkversionernas egna adresser (hreflang,
  *     sitemap) och middleware sätter ingen cookie för dem. Parametern stannar
  *     i nyckeln, så /?lang=en, /?lang=es och / blir tre olika poster, och
- *     språket i nyckeln tas ur adressen. Ogiltigt värde (?lang=de) cachas inte.
+ *     språket i nyckeln tas ur adressen. Ogiltigt eller dubbelt ?lang (de, EN,
+ *     en&lang=es) skickas av middleware till adressen utan lang
+ *     (`stripLangParam`): next.config.js ger CDN-direktivet för varje ?lang,
+ *     så ett sådant anrop får aldrig renderas under sin egen adress.
  *   - Språket läggs i nyckeln (`_anon=sv`) i stället för att variera på
  *     Accept-Language, som har hundratals varianter och skulle ge få träffar.
  *
@@ -101,6 +104,13 @@ export function anonymousCacheUrl(url: URL, locale: string): URL {
   out.searchParams.delete(ANON_PARAM);
   out.searchParams.set(ANON_PARAM, locale);
   out.searchParams.sort();
+  return out;
+}
+
+/** Samma adress utan `lang` — dit skickas ett ogiltigt eller dubbelt ?lang på en cachebar sida. */
+export function stripLangParam(url: URL): URL {
+  const out = new URL(url.toString());
+  out.searchParams.delete("lang");
   return out;
 }
 

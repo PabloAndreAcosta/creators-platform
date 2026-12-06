@@ -6,7 +6,7 @@ import { asLocale, URL_LANG_HEADER } from "@/lib/seo/locale";
 import { REF_COOKIE, REF_COOKIE_MAX_AGE, normalizeRefCode } from "@/lib/affiliate/attribution";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { UTM_COOKIE, UTM_COOKIE_MAX_AGE, readUtmFromParams, hasUtm, serializeUtm } from "@/lib/analytics/utm";
-import { decidePublicCache, anonymousCacheUrl, stripAnonParam, CDN_CACHE_CONTROL } from "@/lib/cache/public-pages";
+import { decidePublicCache, anonymousCacheUrl, stripAnonParam, stripLangParam, CDN_CACHE_CONTROL } from "@/lib/cache/public-pages";
 
 export async function middleware(request: NextRequest) {
   // 1. Ensure locale cookie exists. A cookieless visitor gets their device
@@ -57,6 +57,13 @@ export async function middleware(request: NextRequest) {
     cached.headers.set("Vercel-CDN-Cache-Control", CDN_CACHE_CONTROL);
     cached.headers.set("x-usha-cache", "anon");
     return cached;
+  }
+  // Ogiltigt eller dubbelt ?lang på en annars cachebar sida: next.config.js
+  // sätter CDN-direktivet för varje ?lang, men det här anropet skrivs inte om
+  // till en språknyckel. Rendera det aldrig under sin egen adress — skicka
+  // till adressen utan lang.
+  if (!decision.cacheable && decision.reason === "param:lang") {
+    return NextResponse.redirect(stripLangParam(incomingAnon ?? request.nextUrl), 307);
   }
   // Någon har fått en adress med _anon i (kopierad länk, gammal flik): skicka
   // tillbaka till den riktiga adressen, så att den personliga varianten renderas.
