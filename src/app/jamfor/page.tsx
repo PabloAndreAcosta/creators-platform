@@ -33,14 +33,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    ...(await indexablePage("/jamfor")),
-    openGraph: {
-      title: t("ogTitle"),
-      description: t("metaDescription"),
-      url: "https://usha.se/jamfor",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/jamfor", {
+      og: {
+        title: t("ogTitle"),
+        description: t("metaDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

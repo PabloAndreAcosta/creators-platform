@@ -49,8 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    ...(await indexablePage("/for-platser")),
-    openGraph: { title, description, url: "https://usha.se/for-platser", type: "website", locale: "sv_SE", siteName: "Usha Platform" },
+    ...(await indexablePage("/for-platser", { og: { title, description, type: "website", siteName: "Usha Platform" } })),
   };
 }
 

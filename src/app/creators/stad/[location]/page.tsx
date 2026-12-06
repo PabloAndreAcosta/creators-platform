@@ -31,12 +31,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `Kreatörer i ${city} – Usha Platform`,
     description: `Hitta kreatörer i ${city}. Dansinstruktörer, musiker, fotografer och mer.`,
     ...(!count ? { robots: { index: false } } : {}),
-    ...(await indexablePage(`/creators/stad/${params.location}`)),
-    openGraph: {
-      title: `Kreatörer i ${city} – Usha Platform`,
-      description: `Hitta kreativa talanger i ${city}.`,
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/creators/stad/${params.location}`,
-    },
+    ...(await indexablePage(`/creators/stad/${params.location}`, {
+      og: {
+        title: `Kreatörer i ${city} – Usha Platform`,
+        description: `Hitta kreativa talanger i ${city}.`,
+      },
+    })),
   };
 }
 

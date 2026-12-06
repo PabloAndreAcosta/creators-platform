@@ -25,8 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    ...(await indexablePage("/formaner")),
-    openGraph: { title, description, url: "https://usha.se/formaner", type: "website", locale: "sv_SE", siteName: "Usha Platform" },
+    ...(await indexablePage("/formaner", { og: { title, description, type: "website", siteName: "Usha Platform" } })),
   };
 }
 

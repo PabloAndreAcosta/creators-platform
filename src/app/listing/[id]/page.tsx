@@ -55,7 +55,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!listing) return { title: tMeta("metaFallbackTitle"), robots: { index: false } };
 
   const description = listing.description?.slice(0, 160) || `${listing.title} på Usha Platform`;
-  const url = `https://usha.se/listing/${listing.slug || listing.id}`;
   // Thin/empty listing (no description and no location) → noindex.
   const isThin = !listing.description && !listing.event_location;
 
@@ -63,14 +62,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `${listing.title} – Usha Platform`,
     description,
     ...(isThin ? { robots: { index: false } } : {}),
-    ...(await indexablePage(`/listing/${listing.slug ?? listing.id}`)),
-    openGraph: {
-      title: `${listing.title} – Usha Platform`,
-      description,
-      url,
-      type: "website",
-      ...(listing.image_url ? { images: [{ url: listing.image_url, width: 1200, height: 630, alt: listing.title }] } : {}),
-    },
+    ...(await indexablePage(`/listing/${listing.slug ?? listing.id}`, {
+      og: {
+        title: `${listing.title} – Usha Platform`,
+        description,
+        type: "website",
+        ...(listing.image_url ? { images: [{ url: listing.image_url, width: 1200, height: 630, alt: listing.title }] } : {}),
+      },
+    })),
   };
 }
 

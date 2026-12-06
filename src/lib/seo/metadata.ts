@@ -60,6 +60,34 @@ export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** Språk → og:locale. */
+export const OG_LOCALE: Record<Locale, string> = { sv: "sv_SE", en: "en_US", es: "es_ES" };
+
+type OpenGraph = NonNullable<Metadata["openGraph"]>;
+
+/**
+ * Sidans delningskort utan `url` och `locale` – de två sätts av
+ * buildIndexable så att og:url alltid är samma adress som canonical.
+ */
+export type ShareCard = OpenGraph extends infer T
+  ? T extends unknown
+    ? Omit<T, "url" | "locale">
+    : never
+  : never;
+
+/**
+ * Reservbilden för sidor utan eget delningskort (samma som app/opengraph-image).
+ * Behövs eftersom openGraph ersätts per segment: en sida som får openGraph
+ * (för og:url) tappar annars layoutens bild.
+ */
+export const DEFAULT_OG_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: "Usha Platform — Skapa event, sälj biljetter, checka in i dörren",
+};
+
 export type IndexableOptions = {
   /**
    * Sidan renderas alltid på ett språk oavsett ?lang (t.ex. ett evenemang där
@@ -67,7 +95,40 @@ export type IndexableOptions = {
    * inga hreflang-alternativ.
    */
   fixedLocale?: Locale | null;
+  /**
+   * Sidans delningskort (titel, beskrivning, bild, typ). `url` och `locale`
+   * får sidan inte sätta själv: Next.js slår inte ihop openGraph mellan
+   * layout och sida, så de sätts här, från samma språkversion som canonical.
+   * Utan `og` får sidan sajtens standardbild och ärver titel/beskrivning
+   * från sin egen title/description.
+   */
+  og?: ShareCard;
 };
+
+/** Språket som en sidas canonical pekar ut. */
+function seoLocale(urlLocale: Locale | null, opts: IndexableOptions): Locale {
+  return opts.fixedLocale ?? urlLocale ?? DEFAULT_SEO_LOCALE;
+}
+
+/**
+ * Delningskortet för en språkversion: sidans eget kort + og:url (= canonical)
+ * + og:locale. Plattformar som Facebook samlar delningar och gilla på og:url,
+ * så den måste peka på exakt den version som visas.
+ */
+export function buildOpenGraph(
+  canonicalUrl: string,
+  urlLocale: Locale | null,
+  opts: IndexableOptions = {}
+): OpenGraph {
+  const og = opts.og ?? { images: [DEFAULT_OG_IMAGE] };
+  return {
+    type: "website",
+    siteName: "Usha Platform",
+    ...og,
+    url: canonicalUrl,
+    locale: OG_LOCALE[seoLocale(urlLocale, opts)],
+  } as OpenGraph;
+}
 
 /**
  * Canonical + hreflang för en indexerbar sida (ren funktion, testbar).
@@ -81,19 +142,28 @@ export function buildIndexable(
   opts: IndexableOptions = {}
 ): IndexableMetadata {
   if (opts.fixedLocale) {
-    return { alternates: { canonical: absoluteUrl(canonicalPath) } };
+    const canonical = absoluteUrl(canonicalPath);
+    return {
+      alternates: { canonical },
+      openGraph: buildOpenGraph(canonical, urlLocale, opts),
+    };
   }
+  const canonical = localizedUrl(canonicalPath, seoLocale(urlLocale, opts));
   return {
-    alternates: {
-      canonical: localizedUrl(canonicalPath, urlLocale ?? DEFAULT_SEO_LOCALE),
-      languages: languageAlternates(canonicalPath),
-    },
+    alternates: { canonical, languages: languageAlternates(canonicalPath) },
+    openGraph: buildOpenGraph(canonical, urlLocale, opts),
   };
 }
 
-type IndexableMetadata = Pick<Metadata, "alternates">;
+type IndexableMetadata = {
+  alternates: NonNullable<Metadata["alternates"]>;
+  openGraph: OpenGraph;
+};
 
 export type HeadLink = { rel: "canonical" | "alternate"; href: string; hrefLang?: string };
+
+/** Startsidans head-taggar: <link>-taggarna plus og:url (samma som canonical). */
+export type HomeHead = { links: HeadLink[]; ogUrl: string };
 
 /**
  * Startsidans canonical + hreflang som färdiga <link>-taggar.
@@ -107,28 +177,46 @@ export type HeadLink = { rel: "canonical" | "alternate"; href: string; hrefLang?
  *
  * Att nollställa metadataBase för sidan räddar länkarna men flyttar og:image
  * till Nexts reservbas (localhost/preview-domänen), så startsidan renderar
- * taggarna själv i stället. React 19 lyfter <link> till <head>. Samma modell,
- * samma funktion (buildIndexable) – bara utan Nexts omskrivning.
+ * taggarna själv i stället. React 19 lyfter <link> och <meta> till <head>.
+ * Samma modell, samma funktion (buildIndexable) – bara utan Nexts omskrivning.
+ *
+ * og:url har samma problem (openGraph.url går genom samma resolver), så den
+ * renderas här också och startsidans openGraph saknar `url` – se
+ * homeOpenGraph. Då blir det exakt en og:url-tagg.
  */
-export function homeHeadLinks(urlLocale: Locale | null): HeadLink[] {
-  const { alternates } = buildIndexable("/", urlLocale);
-  const links: HeadLink[] = [{ rel: "canonical", href: String(alternates!.canonical) }];
-  for (const [hrefLang, href] of Object.entries(alternates!.languages ?? {})) {
+export function homeHeadLinks(urlLocale: Locale | null): HomeHead {
+  const { alternates, openGraph } = buildIndexable("/", urlLocale);
+  const links: HeadLink[] = [{ rel: "canonical", href: String(alternates.canonical) }];
+  for (const [hrefLang, href] of Object.entries(alternates.languages ?? {})) {
     links.push({ rel: "alternate", hrefLang, href: String(href) });
   }
-  return links;
+  return { links, ogUrl: String(openGraph.url) };
 }
 
 /** homeHeadLinks för den aktuella förfrågan (?lang från middleware-headern). */
-export async function homeHeadLinksForRequest(): Promise<HeadLink[]> {
+export async function homeHeadLinksForRequest(): Promise<HomeHead> {
   const h = await headers();
   return homeHeadLinks(asLocale(h.get(URL_LANG_HEADER)));
 }
 
 /**
+ * Startsidans openGraph: delningskortet + og:locale för språkversionen, men
+ * utan `url` (den renderas i Home() via homeHeadLinksForRequest, eftersom
+ * Next stryker ?lang ur en og:url på "/").
+ */
+export async function homeOpenGraph(og: ShareCard): Promise<OpenGraph> {
+  const h = await headers();
+  const { url: _url, ...rest } = buildIndexable("/", asLocale(h.get(URL_LANG_HEADER)), { og })
+    .openGraph as OpenGraph & { url?: unknown };
+  return rest as OpenGraph;
+}
+
+/**
  * Det som sidorna använder i generateMetadata: läser ?lang från headern som
- * middleware satte och bygger canonical + hreflang. alternates slås inte
- * ihop mellan layout och sida i Next.js, så `alternates` sätts bara här.
+ * middleware satte och bygger canonical + hreflang + openGraph (med og:url =
+ * canonical). Varken alternates eller openGraph slås ihop mellan layout och
+ * sida i Next.js, så båda sätts bara här – sidan lämnar sitt delningskort i
+ * `og` och sätter aldrig `openGraph` själv.
  */
 export async function indexablePage(
   canonicalPath: string,

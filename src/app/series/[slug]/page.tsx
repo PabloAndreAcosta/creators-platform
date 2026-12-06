@@ -143,21 +143,19 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const description = nextTheme
     ? `${tEventMeta("themeLabel")}: ${nextTheme}. ${baseDescription}`
     : baseDescription;
-  const url = `${appUrl()}/series/${canonicalSeriesSlug(params.slug)}`;
 
   return {
     title,
     description,
     ...(await indexablePage(`/series/${canonicalSeriesSlug(params.slug)}`, {
       fixedLocale: asLocale(occurrences[0]?.content_language),
+      og: {
+        title,
+        description,
+        type: "website",
+        ...(s.image_url ? { images: [{ url: s.image_url, width: 1200, height: 630, alt: s.title }] } : {}),
+      },
     })),
-    openGraph: {
-      title,
-      description,
-      url,
-      type: "website",
-      ...(s.image_url ? { images: [{ url: s.image_url, width: 1200, height: 630, alt: s.title }] } : {}),
-    },
     twitter: {
       card: s.image_url ? "summary_large_image" : "summary",
       title,

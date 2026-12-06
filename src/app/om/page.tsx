@@ -8,15 +8,15 @@ import { indexablePage } from "@/lib/seo/metadata";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("about");
   return {
-    ...(await indexablePage("/om")),
+    ...(await indexablePage("/om", {
+      og: {
+        title: t("metaTitle"),
+        description: t("metaDescription"),
+        type: "website",
+      },
+    })),
     title: t("metaTitle"),
     description: t("metaDescription"),
-    openGraph: {
-      title: t("metaTitle"),
-      description: t("metaDescription"),
-      url: "https://usha.se/om",
-      type: "website",
-    },
   };
 }
 
