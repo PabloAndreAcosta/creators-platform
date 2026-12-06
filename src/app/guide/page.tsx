@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import PrintButton from "./print-button";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 import { BETA_MODE } from "@/lib/beta";
 
 /**
@@ -17,7 +17,7 @@ import { BETA_MODE } from "@/lib/beta";
  */
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("guide.meta");
-  return { title: t("title"), description: t("description"), ...indexable("/guide") };
+  return { title: t("title"), description: t("description"), ...(await indexablePage("/guide")) };
 }
 
 export default async function GuidePage() {

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isAdminById } from "@/lib/admin/check";
 import { loadPollBySlug } from "@/lib/polls/data";
 import { pollPath } from "@/lib/polls/polls";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: `${poll.question} – ${t("badge")}`,
     description,
-    alternates: { canonical: pollPath(poll.slug) },
+    ...(await indexablePage(pollPath(poll.slug))),
     openGraph: {
       title: poll.question,
       description,

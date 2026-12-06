@@ -15,6 +15,7 @@ import { Footer } from "@/components/landing/footer";
 import { AudienceDoors } from "@/components/landing/audience-doors";
 import { RedirectIfAuthed } from "@/components/landing/redirect-if-authed";
 import { HeroVideo } from "@/components/landing/hero-video";
+import { indexablePage } from "@/lib/seo/metadata";
 
 const OG_LOCALE: Record<string, string> = { sv: "sv_SE", en: "en_US", es: "es_ES" };
 
@@ -31,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: "/" },
+    ...(await indexablePage("/")),
     openGraph: {
       title,
       description: ogDescription,

@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");
   return {
     title: `${t("title")} – Usha Platform`,
     description: "Så behandlar Usha AB dina personuppgifter enligt GDPR.",
-    alternates: { canonical: "/privacy" },
+    ...(await indexablePage("/privacy")),
     openGraph: {
       title: `${t("title")} – Usha Platform`,
       description: "Så behandlar Usha AB dina personuppgifter enligt GDPR.",

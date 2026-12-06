@@ -2,8 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { todayStockholm } from "@/lib/listings/time-window";
 import { SELLER_ROLE_VALUES } from "@/lib/roles";
 import type { MetadataRoute } from "next";
-import { languageAlternates } from "@/lib/seo/metadata";
-import { filterSitemapListings } from "@/lib/seo/sitemap-listings";
+import { localizedSitemapEntries } from "@/lib/seo/metadata";
+import { filterSitemapListings, lockedLocalePaths } from "@/lib/seo/sitemap-listings";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://usha.se";
@@ -32,7 +32,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/guide`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
     { url: `${baseUrl}/om`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${baseUrl}/refund-policy`, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${baseUrl}/signup`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${baseUrl}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${baseUrl}/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${baseUrl}/cookies`, changeFrequency: "yearly", priority: 0.2 },
@@ -58,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Tjänster och klippkort saknar datum och bor kvar på /listing.
   const { data: activeListings } = await supabase
     .from("listings")
-    .select("id, slug, updated_at, event_date, series_slug, user_id, category, event_city")
+    .select("id, slug, updated_at, event_date, series_slug, user_id, category, event_city, content_language")
     .eq("is_active", true)
     .eq("is_public", true)
     .order("updated_at", { ascending: false })
@@ -196,12 +195,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const all = [...staticPages, ...creatorPages, ...listingPages, ...seriesPages, ...venuePages, ...cityPages];
 
-  // Språkvarianterna med i sitemapen. Sajten byter språk på cookie, så utan
-  // ?lang= finns det bara en adress per sida och de andra två språken kan
-  // aldrig hittas av en sökmotor. Samma uppsättning som sidornas egna
-  // hreflang-taggar, så de två källorna säger samma sak.
-  return all.map((entry) => ({
-    ...entry,
-    alternates: { languages: languageAlternates(entry.url.replace(baseUrl, "") || "/") },
-  }));
+  // Språkvarianterna med i sitemapen: en post per språkversion med samma
+  // hreflang som sidan själv (lib/seo/metadata.ts). Ett evenemang där värden
+  // låst språket finns bara i en version och får en enda post.
+  const locked = lockedLocalePaths(listings || []);
+  return all.flatMap((entry) =>
+    localizedSitemapEntries(entry, { fixedLocale: locked.get(entry.url.replace(baseUrl, "")) })
+  );
 }

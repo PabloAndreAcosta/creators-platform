@@ -33,6 +33,7 @@ import { canonicalSeriesSlug } from "@/lib/listings/series-aliases";
 import { seriesRepresentative } from "@/lib/listings/series-representative";
 import { PollCard } from "@/components/polls/poll-card";
 import { loadPublicPolls } from "@/lib/polls/data";
+import { asLocale, indexablePage } from "@/lib/seo/metadata";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -147,7 +148,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: url },
+    ...(await indexablePage(`/series/${canonicalSeriesSlug(params.slug)}`, {
+      fixedLocale: asLocale(occurrences[0]?.content_language),
+    })),
     openGraph: {
       title,
       description,

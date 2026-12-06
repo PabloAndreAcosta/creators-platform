@@ -3,13 +3,14 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { TERMS_S7_BUSINESS_EFFECTIVE_DATE } from "@/lib/legal/terms-effective";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("terms");
   return {
     title: `${t("title")} – Usha Platform`,
     description: "Användarvillkor för Usha Platform (usha.se).",
-    alternates: { canonical: "/terms" },
+    ...(await indexablePage("/terms")),
     openGraph: {
       title: `${t("title")} – Usha Platform`,
       description: "Användarvillkor för Usha Platform (usha.se).",

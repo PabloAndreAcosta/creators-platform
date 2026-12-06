@@ -5,6 +5,7 @@ import { ArrowRight, Scale, Check, Minus } from "lucide-react";
 import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { safeJsonLd } from "@/lib/json-ld";
+import { indexablePage } from "@/lib/seo/metadata";
 
 /**
  * Usha jämfört med Tickster och Billetto, öppet och med källor.
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/jamfor" },
+    ...(await indexablePage("/jamfor")),
     openGraph: {
       title: t("ogTitle"),
       description: t("metaDescription"),
