@@ -10,6 +10,7 @@ import { GoogleAnalytics } from "@/components/google-analytics";
 import { ConsentBanner } from "@/components/consent-banner";
 import { FeedbackLauncher } from "@/components/feedback/feedback-launcher";
 import { NativeShellBridge } from "@/components/native-shell-bridge";
+import { UrlLangCookie } from "@/components/url-lang-cookie";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
@@ -167,6 +168,9 @@ export default async function RootLayout({
         <IntlProvider locale={locale} messages={messages}>
           <ConnectionStatus />
           <NativeShellBridge />
+          {/* ?lang=en följer med till nästa sida: cookien skrivs i webbläsaren,
+              aldrig i det cachade svaret (lib/i18n/url-lang-cookie.ts). */}
+          <UrlLangCookie />
           <ToastProvider>{children}</ToastProvider>
           <ConsentBanner />
           <FeedbackLauncher />

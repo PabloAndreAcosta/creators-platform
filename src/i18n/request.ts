@@ -14,7 +14,9 @@ export default getRequestConfig(async ({ requestLocale }) => {
   // ?lang= i adressen vinner över cookien. Utan den har varje sida bara EN
   // adress oavsett språk, och då kan hreflang inte peka ut de andra två — en
   // sökmotor ser aldrig den engelska eller spanska versionen. Middleware
-  // speglar valet till cookien så nästa sida följer med.
+  // skriver INTE valet till cookien (svaret ska kunna cachas utan Set-Cookie);
+  // det gör webbläsaren själv via <UrlLangCookie /> i rotlayouten, så nästa
+  // sida följer med (lib/i18n/url-lang-cookie.ts).
   const urlLocale = h.get('x-usha-lang');
   // Crawlers with no supported language get Swedish (the .se site's canonical
   // language, for indexing); real visitors get English.
