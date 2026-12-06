@@ -10,6 +10,7 @@ import { NextRequest } from "next/server";
 // FK:n listings → profiles får INTE tas bort (minnet reference_listings_profiles_fk).
 
 const selects: Record<string, string> = {};
+const rows: Record<string, unknown[]> = {};
 
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: () => ({ allowed: true }),
@@ -30,7 +31,7 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: () => chain,
         or: () => chain,
         order: () => chain,
-        limit: async () => ({ data: [], error: null }),
+        limit: async () => ({ data: rows[table] ?? [], error: null }),
       };
       return chain;
     },
@@ -40,6 +41,29 @@ vi.mock("@/lib/supabase/server", () => ({
 describe("/api/search", () => {
   beforeEach(() => {
     for (const k of Object.keys(selects)) delete selects[k];
+    for (const k of Object.keys(rows)) delete rows[k];
+  });
+
+  // Ägarprofilen kan vara dold (is_public=false). RLS döljer då raden för
+  // utloggade och embeddet blir null. organizer_name måste följa med i svaret.
+  it("hämtar organizer_name och skickar det vidare när profilen är dold", async () => {
+    rows.listings = [
+      {
+        id: "l1",
+        title: "Zouk-kväll",
+        category: "dans",
+        price: 150,
+        user_id: "u1",
+        organizer_name: "The Lab",
+        profiles: null,
+      },
+    ];
+    const { GET } = await import("../route");
+    const res = await GET(new NextRequest("https://usha.se/api/search?q=zouk"));
+    expect(selects.listings).toContain("organizer_name");
+    const body = await res.json();
+    expect(body.listings[0].organizer_name).toBe("The Lab");
+    expect(body.listings[0].profiles).toBeNull();
   });
 
   it("bäddar in profiles via user_id, inte tvetydigt", async () => {

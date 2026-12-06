@@ -11,6 +11,7 @@ interface FavoriteListing {
   category: string;
   price: number | null;
   user_id: string;
+  organizer_name: string | null;
   profiles: { full_name: string | null; location: string | null } | null;
 }
 
