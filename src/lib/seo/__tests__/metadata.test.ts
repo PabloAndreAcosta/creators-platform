@@ -127,6 +127,30 @@ describe("og:url följer canonical", () => {
     const m = buildIndexable(path, null);
     expect((m.openGraph as { images?: unknown }).images).toEqual([DEFAULT_OG_IMAGE]);
   });
+
+  it("eget kort utan bild → standardbilden, kortets titel behålls", () => {
+    const m = buildIndexable(path, "en", { og: { title: "Kalender", description: "D" } });
+    expect((m.openGraph as { images?: unknown }).images).toEqual([DEFAULT_OG_IMAGE]);
+    expect(m.openGraph).toMatchObject({ title: "Kalender", description: "D" });
+  });
+
+  it("tom bildlista eller images: undefined → standardbilden", () => {
+    for (const og of [{ title: "T", images: [] }, { title: "T", images: undefined }]) {
+      const m = buildIndexable(path, null, { og });
+      expect((m.openGraph as { images?: unknown }).images).toEqual([DEFAULT_OG_IMAGE]);
+    }
+  });
+
+  it("egen bild → bara den, aldrig standardbilden bredvid", () => {
+    const own = [{ url: "https://x/y.png" }];
+    const m = buildIndexable(path, null, { og: { title: "T", images: own } });
+    expect((m.openGraph as { images?: unknown }).images).toEqual(own);
+  });
+
+  it("ogImageFromFile → ingen images-nyckel alls (annars skuggas opengraph-image-filen)", () => {
+    const m = buildIndexable(path, null, { og: { title: "T" }, ogImageFromFile: true });
+    expect(m.openGraph).not.toHaveProperty("images");
+  });
 });
 
 // Vakt: en sida som använder indexablePage får inte sätta openGraph själv –
@@ -145,6 +169,33 @@ describe("sidor med indexablePage sätter inte openGraph själva", () => {
           const src = fs.readFileSync(p, "utf8");
           if (/indexablePage\(/.test(src) && /openGraph\s*:/.test(src)) offenders.push(nodePath.relative(appDir, p));
         }
+      }
+    };
+    walk(appDir);
+    expect(offenders).toEqual([]);
+  });
+});
+
+// Vakt: en rutt med egen opengraph-image-fil måste säga det till indexablePage,
+// annars lägger reservbilden en images-nyckel som skuggar filens bild.
+describe("rutter med opengraph-image-fil", () => {
+  it("page.tsx med indexablePage bredvid opengraph-image skickar ogImageFromFile", async () => {
+    const fs = await import("node:fs");
+    const nodePath = await import("node:path");
+    const appDir = nodePath.resolve(__dirname, "../../../app");
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      const names = fs.readdirSync(dir);
+      const hasFile = names.some((n) => /^opengraph-image\.(tsx|ts|jsx|js|png|jpg|jpeg)$/.test(n));
+      if (hasFile && names.includes("page.tsx")) {
+        const src = fs.readFileSync(nodePath.join(dir, "page.tsx"), "utf8");
+        if (/indexablePage\(/.test(src) && !/ogImageFromFile:\s*true/.test(src)) {
+          offenders.push(nodePath.relative(appDir, dir));
+        }
+      }
+      for (const n of names) {
+        const p = nodePath.join(dir, n);
+        if (fs.statSync(p).isDirectory()) walk(p);
       }
     };
     walk(appDir);
@@ -279,6 +330,8 @@ describe("startsidan", () => {
     expect(og).not.toHaveProperty("url");
     expect(og.locale).toBe("es_ES");
     expect(og.title).toBe("T");
+    // Bilden kommer från app/opengraph-image – en images-nyckel skulle skugga den.
+    expect(og).not.toHaveProperty("images");
     headerValues.clear();
   });
 

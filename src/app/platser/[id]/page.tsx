@@ -20,7 +20,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const supabase = await createClient();
   const { data: venue } = await supabase
     .from("venues")
-    .select("name, city")
+    .select("name, city, image_url")
     .eq("id", params.id)
     .single();
 
@@ -32,6 +32,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       og: {
         title: `${venue.name} – Usha Platform`,
         description: `Se vad som händer på ${venue.name}.`,
+        ...(venue.image_url ? { images: [{ url: venue.image_url, alt: venue.name }] } : {}),
       },
     })),
     title: `${venue.name} – Usha Platform`,

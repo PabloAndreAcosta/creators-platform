@@ -125,6 +125,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (occurrences.length === 0) return { title: t("metaTitleFallback") };
 
   const s = seriesRepresentative(occurrences, new Date().toISOString().slice(0, 10))!;
+  // Saknar representanten bild: ta seriens första kväll som har en (redan
+  // hämtad). Annars sätter indexablePage sajtens standardbild.
+  const image = s.image_url ?? occurrences.find((o) => o.image_url)?.image_url ?? null;
   const title = t("metaTitle", { title: s.title });
   // Samma behandling som eventsidan: plats först, dekorativ inledning och
   // andraspråk bort. Utan det inleds förhandsvisningen med brödtextens början
@@ -153,14 +156,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         title,
         description,
         type: "website",
-        ...(s.image_url ? { images: [{ url: s.image_url, width: 1200, height: 630, alt: s.title }] } : {}),
+        ...(image ? { images: [{ url: image, width: 1200, height: 630, alt: s.title }] } : {}),
       },
     })),
     twitter: {
-      card: s.image_url ? "summary_large_image" : "summary",
+      // Utan egen bild ärver twitter standardbilden från openGraph.
+      card: "summary_large_image",
       title,
       description,
-      ...(s.image_url ? { images: [s.image_url] } : {}),
+      ...(image ? { images: [image] } : {}),
     },
   };
 }
