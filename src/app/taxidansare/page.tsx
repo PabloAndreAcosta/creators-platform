@@ -4,20 +4,21 @@ import { getTranslations } from "next-intl/server";
 import { Music, ShieldCheck, Wallet, Calendar, GraduationCap, MapPin, HeartHandshake } from "lucide-react";
 import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("taxidansarePage");
   return {
     title: t("meta.title"),
     description: t("meta.description"),
-    alternates: { canonical: "/taxidansare" },
-    openGraph: {
-      title: t("meta.ogTitle"),
-      description: t("meta.ogDescription"),
-      url: "https://usha.se/taxidansare",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/taxidansare", {
+      og: {
+        title: t("meta.ogTitle"),
+        description: t("meta.ogDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

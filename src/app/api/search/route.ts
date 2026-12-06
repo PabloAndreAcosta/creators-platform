@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
     const [listingsRes, creatorsRes] = await Promise.all([
       supabase
         .from('listings')
-        .select('id, title, category, price, user_id, profiles(full_name)')
+        // organizer_name först: ägarprofilen kan vara dold (RLS), då blir embeddet null.
+        .select('id, title, category, price, user_id, organizer_name, profiles!user_id(full_name)')
         .eq('is_active', true)
         .eq('is_public', true)
         .or(`title.ilike.${pattern},description.ilike.${pattern},category.ilike.${pattern},event_location.ilike.${pattern}`)

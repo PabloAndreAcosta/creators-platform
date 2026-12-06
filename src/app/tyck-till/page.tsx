@@ -8,6 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { stockholmToday } from "@/lib/time";
 import { approvalScopeKey } from "@/lib/taxi/approvals";
 import { DjWishes } from "@/app/event/[slug]/dj-wishes";
+import { PollCard } from "@/components/polls/poll-card";
+import { loadPublicPolls } from "@/lib/polls/data";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/tyck-till" },
-    openGraph: {
-      title: t("metaTitle"),
-      description: t("metaDescription"),
-      url: "https://usha.se/tyck-till",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/tyck-till", {
+      og: {
+        title: t("metaTitle"),
+        description: t("metaDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 
@@ -75,6 +78,8 @@ export default async function TyckTillPage() {
     .limit(1)
     .maybeSingle();
 
+  const polls = await loadPublicPolls(user?.id ?? null);
+
   return (
     <div className="min-h-screen bg-[var(--usha-black)]">
       <SiteNav />
@@ -84,6 +89,16 @@ export default async function TyckTillPage() {
         </div>
         <h1 className="text-center text-4xl font-bold leading-tight">{t("title")}</h1>
         <p className="mx-auto mb-10 mt-4 max-w-2xl text-center text-[var(--usha-muted)]">{t("intro")}</p>
+
+        {/* Omröstningarna först: det är där besökarens röst avgör något. */}
+        {polls.open.length > 0 && (
+          <div className="mb-8 space-y-4">
+            <h2 className="text-lg font-semibold">{t("pollsTitle")}</h2>
+            {polls.open.map((p) => (
+              <PollCard key={p.id} poll={p} viewerId={user?.id ?? null} backPath="/tyck-till" linkToPage />
+            ))}
+          </div>
+        )}
 
         {practica && (
           <DjWishes
@@ -117,6 +132,16 @@ export default async function TyckTillPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {polls.decided.length > 0 && (
+          <div className="mt-8 space-y-4">
+            <h2 className="text-lg font-semibold">{t("decidedTitle")}</h2>
+            <p className="-mt-2 text-sm text-[var(--usha-muted)]">{t("decidedBody")}</p>
+            {polls.decided.map((p) => (
+              <PollCard key={p.id} poll={p} viewerId={user?.id ?? null} backPath="/tyck-till" linkToPage />
+            ))}
+          </div>
         )}
       </main>
       <Footer />

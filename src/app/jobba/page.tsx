@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { createClient } from "@/lib/supabase/server";
 import { WorkLadder } from "@/components/work/work-ladder";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/jobba" },
-    openGraph: { title: t("metaTitle"), description: t("metaDescription"), url: "https://usha.se/jobba", type: "website", siteName: "Usha Platform" },
+    ...(await indexablePage("/jobba", { og: { title: t("metaTitle"), description: t("metaDescription"), type: "website", siteName: "Usha Platform" } })),
   };
 }
 

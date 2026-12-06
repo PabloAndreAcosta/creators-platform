@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { HeartHandshake } from "lucide-react";
 import { loadMyUpcomingShifts, loadUpcomingEvenings } from "@/lib/taxi/data";
 import { createClient } from "@/lib/supabase/server";
-import { MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
+import { BookingDeadlineNote, FreeEntryNotice, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
 import { stockholmToday } from "@/lib/time";
 import { shiftRoleName } from "@/lib/taxi/roles";
 
@@ -32,6 +32,8 @@ export default async function TaxiEveningsPage() {
       </h1>
       <p className="mt-1 text-sm text-[var(--usha-muted)]">{t("listIntro")}</p>
 
+      <FreeEntryNotice className="mt-5" />
+
       {/* Egna pass först: på kvällen ska incheckningen ligga överst. */}
       <div className="mt-6 space-y-4">
         <MyUpcomingShifts shifts={mine} />
@@ -52,6 +54,7 @@ export default async function TaxiEveningsPage() {
             >
               <p className="font-semibold">{e.title}</p>
               <p className="text-sm text-[var(--usha-muted)]">{e.event_date}</p>
+              <BookingDeadlineNote eventDate={e.event_date} className="mt-0.5" />
               <p className="mt-2 text-xs text-[var(--usha-muted)]">
                 {e.shifts
                   .map((s) => `${shiftRoleName(s, t)} ${time(s.starts_at)}–${time(s.ends_at)} (${t("spotsLeft", { n: Math.max(0, s.capacity - s.booked) })})`)

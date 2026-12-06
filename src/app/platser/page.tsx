@@ -7,6 +7,7 @@ import { SiteNav } from "@/components/landing/site-nav";
 import { SeoFooter } from "@/components/seo-footer";
 import { loadVenueDirectory } from "@/lib/venues/directory";
 import { stockholmDay } from "@/lib/tickets/event-day";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const revalidate = 300;
 
@@ -15,14 +16,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("meta.title"),
     description: t("meta.description"),
-    alternates: { canonical: "/platser" },
-    openGraph: {
-      title: t("meta.ogTitle"),
-      description: t("meta.ogDescription"),
-      url: "https://usha.se/platser",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/platser", {
+      og: {
+        title: t("meta.ogTitle"),
+        description: t("meta.ogDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

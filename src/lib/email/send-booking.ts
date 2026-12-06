@@ -6,6 +6,7 @@ import BookingConfirmation, { getBookingConfirmationSubject } from "@/components
 import BookingCancellation, { getBookingCancellationSubject } from "@/components/emails/BookingCancellation";
 import { getEmailIntl } from "./i18n";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient";
+import type { ReceiptVat } from "@/lib/receipt/vat";
 
 interface SendBookingConfirmationParams {
   to: string;
@@ -23,6 +24,8 @@ interface SendBookingConfirmationParams {
   amountOre?: number | null;
   /** Klippkort: sista giltighetsdag, skrivs på kvittot med förfallet. */
   passValidUntil?: Date | null;
+  /** Momsraden (receiptVat). Bara för köp utan Stripe-kvitto, t.ex. Swish. */
+  vat?: ReceiptVat | null;
   /**
    * Buyer's account when they have one. Guests are booked by email alone and
    * fall back to whatever the address resolves to, then English.
@@ -43,13 +46,14 @@ export async function sendBookingConfirmationEmail({
   seller,
   amountOre,
   passValidUntil,
+  vat,
   customerId,
 }: SendBookingConfirmationParams): Promise<void> {
   try {
     const resend = getResend();
     const { t, locale } = await getEmailIntl(await resolveRecipientLocale({ userId: customerId, email: to }));
     const html = await renderEmailToHtml(
-      createElement(BookingConfirmation, { customerName, serviceName, scheduledAt, scheduledEndAt, creatorName, location, bookingId, seller, amountOre, passValidUntil, t, locale })
+      createElement(BookingConfirmation, { customerName, serviceName, scheduledAt, scheduledEndAt, creatorName, location, bookingId, seller, amountOre, passValidUntil, vat, t, locale })
     );
 
     const ics = buildBookingIcs({

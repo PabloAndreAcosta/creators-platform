@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { notIndexable } from "@/lib/seo/metadata";
+import { DEFAULT_OG_IMAGE, notIndexable } from "@/lib/seo/metadata";
 
 const OG_LOCALE: Record<string, string> = { sv: "sv_SE", en: "en_US", es: "es_ES" };
 
@@ -25,6 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: OG_LOCALE[locale] ?? "sv_SE",
       siteName: "Usha Platform",
+      // Egen openGraph ersätter layoutens – utan bild här blir kortet bildlöst.
+      images: [DEFAULT_OG_IMAGE],
     },
     twitter: { card: "summary_large_image", title, description },
   };

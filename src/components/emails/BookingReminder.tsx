@@ -11,6 +11,14 @@ interface BookingReminderProps {
   creatorName: string;
   location?: string;
   variant?: ReminderVariant;
+  /**
+   * Sökväg till biljetten med ?checkin=1. Finns den blir "Checka in nu" mejlets
+   * stora knapp. Länken checkar aldrig in av sig själv (förhandsvisningar i
+   * mejlklienter öppnar länkar); gästen trycker en gång till på biljetten.
+   */
+  checkinPath?: string;
+  /** Kvällens tema. Står direkt under kvällens namn när det finns. */
+  theme?: string | null;
   /** Translator for the `emails` namespace, in the recipient's language. */
   t: Translate;
   locale: Locale;
@@ -30,8 +38,11 @@ const TIME_FORMAT: Intl.DateTimeFormatOptions = {
 export function getBookingReminderSubject(
   t: Translate,
   serviceName: string,
-  variant: ReminderVariant = "day"
+  variant: ReminderVariant = "day",
+  /** Incheckningen är öppen och mejlet bär "Checka in nu". */
+  checkin = false
 ): string {
+  if (checkin) return t("reminderSubjectCheckin", { service: serviceName });
   return t(variant === "soon" ? "reminderSubjectSoon" : "reminderSubjectDay", {
     service: serviceName,
   });
@@ -44,11 +55,15 @@ export default function BookingReminder({
   creatorName,
   location,
   variant = "day",
+  checkinPath,
+  theme,
   t,
   locale,
 }: BookingReminderProps) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://usha.se";
-  const intro = t(variant === "soon" ? "reminderIntroSoon" : "reminderIntroDay");
+  const intro = checkinPath
+    ? t("reminderIntroCheckin")
+    : t(variant === "soon" ? "reminderIntroSoon" : "reminderIntroDay");
 
   return (
     <html>
@@ -91,6 +106,11 @@ export default function BookingReminder({
                                 <p style={{ fontSize: 15, fontWeight: 600, color: "#c8a445", margin: "0 0 8px" }}>
                                   {serviceName}
                                 </p>
+                                {theme && (
+                                  <p style={{ fontSize: 14, fontWeight: 600, color: "#fafaf9", margin: "0 0 8px" }}>
+                                    {t("labelTheme", { value: theme })}
+                                  </p>
+                                )}
                                 <p style={{ fontSize: 13, color: "#fafaf9", margin: "0 0 4px" }}>
                                   {t("labelDate", { value: formatEmailDate(scheduledAt, locale, DATE_FORMAT) })}
                                 </p>
@@ -110,29 +130,63 @@ export default function BookingReminder({
                           </tbody>
                         </table>
 
-                        <table width="100%" cellPadding={0} cellSpacing={0}>
-                          <tbody>
-                            <tr>
-                              <td style={{ textAlign: "center" }}>
-                                <a
-                                  href={`${appUrl}/app/tickets`}
-                                  style={{
-                                    display: "inline-block",
-                                    padding: "14px 36px",
-                                    borderRadius: 10,
-                                    fontSize: 14,
-                                    fontWeight: 600,
-                                    color: "#0a0a0b",
-                                    backgroundColor: "#c8a445",
-                                    textDecoration: "none",
-                                  }}
-                                >
-                                  {t("reminderViewBooking")}
-                                </a>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
+                        {checkinPath ? (
+                          <table width="100%" cellPadding={0} cellSpacing={0}>
+                            <tbody>
+                              <tr>
+                                <td style={{ textAlign: "center" }}>
+                                  <a
+                                    href={`${appUrl}${checkinPath}`}
+                                    style={{
+                                      display: "block",
+                                      padding: "18px 24px",
+                                      borderRadius: 14,
+                                      fontSize: 18,
+                                      fontWeight: 700,
+                                      color: "#ffffff",
+                                      backgroundColor: "#16a34a",
+                                      textDecoration: "none",
+                                    }}
+                                  >
+                                    {t("reminderCheckinNow")}
+                                  </a>
+                                  <p style={{ fontSize: 12, color: "#6b6b6b", margin: "12px 0 0", lineHeight: 1.5 }}>
+                                    {t("reminderCheckinHint")}
+                                  </p>
+                                  <p style={{ fontSize: 13, margin: "16px 0 0" }}>
+                                    <a href={`${appUrl}${checkinPath.split("?")[0]}`} style={{ color: "#c8a445", textDecoration: "underline" }}>
+                                      {t("reminderViewBooking")}
+                                    </a>
+                                  </p>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        ) : (
+                          <table width="100%" cellPadding={0} cellSpacing={0}>
+                            <tbody>
+                              <tr>
+                                <td style={{ textAlign: "center" }}>
+                                  <a
+                                    href={`${appUrl}/app/tickets`}
+                                    style={{
+                                      display: "inline-block",
+                                      padding: "14px 36px",
+                                      borderRadius: 10,
+                                      fontSize: 14,
+                                      fontWeight: 600,
+                                      color: "#0a0a0b",
+                                      backgroundColor: "#c8a445",
+                                      textDecoration: "none",
+                                    }}
+                                  >
+                                    {t("reminderViewBooking")}
+                                  </a>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        )}
                       </td>
                     </tr>
                     <tr>

@@ -15,12 +15,13 @@ export async function GET(req: NextRequest) {
   if (details) {
     const { data } = await supabase
       .from('favorites')
-      .select('listing_id, listings(id, title, category, price, user_id, profiles(full_name, location))')
+      .select('listing_id, listings(id, title, category, price, user_id, organizer_name, profiles!user_id(full_name, location))')
       .eq('user_id', user.id);
 
     const favorites = (data ?? []).map((f) => {
       const listing = f.listings as unknown as {
         id: string; title: string; category: string; price: number | null; user_id: string;
+        organizer_name: string | null;
         profiles: { full_name: string | null; location: string | null } | null;
       };
       return listing;

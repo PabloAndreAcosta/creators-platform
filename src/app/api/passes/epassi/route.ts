@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
+import { UTM_COOKIE, utmBookingFieldsFromCookie } from "@/lib/analytics/utm";
 
 /**
  * Kunden väljer "Betala med friskvårdsbidrag (Epassi)" på ett klippkort.
@@ -20,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Fler vilande Epassi-kort än så per kund är ett fel eller missbruk, inte ett köp. */
 const MAX_PENDING_PER_CUSTOMER = 3;
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -92,6 +93,8 @@ export async function POST(req: Request) {
       sessions_total: listing.session_count,
       sessions_redeemed: 0,
       platform_fee_amount: 0,
+      // Kanalen (usha_utm), som Stripe-vägen. Se lib/analytics/utm.ts.
+      ...utmBookingFieldsFromCookie(req.cookies.get(UTM_COOKIE)?.value),
     })
     .select("id")
     .single();

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { generateIcalFeed } from "@/lib/calendar/ical";
+import { fetchListingThemes } from "@/lib/listings/theme";
 
 /**
  * Grov gissning av vilken kalender som hämtar flödet, utifrån User-Agent.
@@ -69,10 +70,12 @@ export async function GET(request: NextRequest) {
   const { data: bookings } = await supabase
     .from("bookings")
     .select(
-      "id, scheduled_at, status, notes, listing_id, creator_id, customer_id, listings(title, duration_minutes)"
+      "id, scheduled_at, status, notes, listing_id, creator_id, customer_id, updated_at, listings(title, duration_minutes)"
     )
     .or(`creator_id.eq.${userId},customer_id.eq.${userId}`)
-    .in("status", ["pending", "confirmed"])
+    // Avbokade hämtas bara för att deras ändringstid ska höja SEQUENCE;
+    // generatorn räknar och visar dem inte.
+    .in("status", ["pending", "confirmed", "canceled"])
     .order("scheduled_at", { ascending: true });
 
   if (!bookings) {
@@ -98,10 +101,18 @@ export async function GET(request: NextRequest) {
     if (p.full_name) nameMap.set(p.id, p.full_name);
   }
 
+  // Kvällens tema: en fråga för hela listan, inte en per kväll.
+  const themes = await fetchListingThemes(
+    supabase,
+    bookings.map((b) => b.listing_id).filter((id): id is string => !!id)
+  );
+
   const events = bookings.map((b) => {
     const listing = b.listings as unknown as { title: string; duration_minutes: number | null } | null;
     return {
       id: b.id,
+      listing_id: b.listing_id,
+      updated_at: b.updated_at,
       scheduled_at: b.scheduled_at,
       status: b.status as "pending" | "confirmed" | "completed" | "canceled",
       notes: b.notes,
@@ -109,6 +120,8 @@ export async function GET(request: NextRequest) {
       duration_minutes: listing?.duration_minutes || null,
       creator_name: nameMap.get(b.creator_id) || null,
       customer_name: nameMap.get(b.customer_id) || null,
+      theme: b.listing_id ? themes.get(b.listing_id)?.theme ?? null : null,
+      theme_description: b.listing_id ? themes.get(b.listing_id)?.theme_description ?? null : null,
       is_creator: b.creator_id === userId,
     };
   });

@@ -6,9 +6,10 @@ import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { createClient } from "@/lib/supabase/server";
 import { loadMyUpcomingShifts, loadUpcomingEvenings } from "@/lib/taxi/data";
-import { MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
+import { BookingDeadlineNote, FreeEntryNotice, MyUpcomingShifts, VolunteerSteps } from "@/components/taxi/volunteer-guide";
 import { stockholmToday } from "@/lib/time";
 import { shiftRoleName } from "@/lib/taxi/roles";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +18,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("landingMetaTitle"),
     description: t("landingMetaDescription"),
-    alternates: { canonical: "/taxi" },
-    openGraph: {
-      title: t("landingMetaTitle"),
-      description: t("landingMetaDescription"),
-      url: "https://usha.se/taxi",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/taxi", {
+      og: {
+        title: t("landingMetaTitle"),
+        description: t("landingMetaDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 
@@ -65,6 +66,8 @@ export default async function TaxiLandingPage() {
         <h1 className="text-center text-4xl font-bold leading-tight">{t("landingTitle")}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-center text-[var(--usha-muted)]">{t("landingIntro")}</p>
 
+        <FreeEntryNotice className="mt-8" />
+
         {/* Inloggad med bokade pass: passen och incheckningen överst. */}
         {mine.length > 0 && (
           <div className="mt-10">
@@ -80,7 +83,7 @@ export default async function TaxiLandingPage() {
           <h2 className="font-semibold">{t("volunteerTitle")}</h2>
           <p className="mt-1 text-sm text-[var(--usha-muted)]">{t("volunteerBody")}</p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[var(--usha-muted)]">
-            {["ruleAge", "ruleAlcohol", "ruleLength", "ruleCancel", "ruleCheck", "ruleDecline"].map((k) => (
+            {["ruleAge", "ruleAlcohol", "ruleLength", "ruleBooking", "ruleCancel", "ruleCheck", "ruleDecline"].map((k) => (
               <li key={k}>{t(k)}</li>
             ))}
           </ul>
@@ -121,6 +124,7 @@ export default async function TaxiLandingPage() {
                 >
                   <p className="font-semibold">{e.title}</p>
                   <p className="text-sm text-[var(--usha-muted)]">{e.event_date}</p>
+                  <BookingDeadlineNote eventDate={e.event_date} className="mt-0.5" />
                   <p className="mt-2 text-xs text-[var(--usha-muted)]">
                     {e.shifts
                       .map((s) => `${shiftRoleName(s, t)} ${time(s.starts_at)}–${time(s.ends_at)} (${t("spotsLeft", { n: Math.max(0, s.capacity - s.booked) })})`)

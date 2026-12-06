@@ -71,7 +71,7 @@ Cookie-valideringen körde `atob()` på hela cookie-värdet inkl. `base64-`-pref
 
 ### 2. Bokningspåminnelser + kalenderinvite
 - **Dagen-före:** `/api/cron/booking-reminders` (Vercel daglig 07:00 UTC) — `confirmed`-bokningar imorgon → mejl till kund (respekterar `notif_booking_confirmed`) eller gäst. Dedup: `bookings.reminder_sent_at`.
-- **T-2h ("börjar snart"):** `/api/cron/booking-reminders-soon` (GitHub Actions, timvis) — bokningar inom 2h. Dedup: `bookings.reminder_soon_sent_at`.
+- **"Snart dags":** `/api/cron/booking-reminders-soon` (Vercel cron varje kvart; usha-cron-workern och GitHub Actions timvis som reserv). Biljetter som gästen kan checka in själv: när incheckningen öppnar (start − 30 min), med "Checka in nu" i mejl och push → `/biljett/<id>?checkin=1`. Övriga: inom 2h före start. Regler i `src/lib/bookings/soon-reminder.ts`. Dedup: `bookings.reminder_soon_sent_at`, stämplas villkorat före utskick.
 - E-post: `BookingReminder.tsx` (variant `day`/`soon`) + `send-booking-reminder.ts`. Bekräftelse- och påminnelsemejl bär en **`.ics`-kalenderinvite**.
 
 ### 3. Creator-calendar (Luma-inspirerat)

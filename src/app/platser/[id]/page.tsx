@@ -9,7 +9,7 @@ import { MapPin, ArrowLeft } from "lucide-react";
 import { SeoFooter } from "@/components/seo-footer";
 import { ListingCard } from "@/components/listing-card";
 import { getBookingCounts, sortWithPromoted, isActivelyPromoted } from "@/lib/listings/popularity";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -20,7 +20,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const supabase = await createClient();
   const { data: venue } = await supabase
     .from("venues")
-    .select("name, city")
+    .select("name, city, image_url")
     .eq("id", params.id)
     .single();
 
@@ -28,15 +28,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!venue) return { title: tMeta("detail.metaFallbackTitle") };
 
   return {
-    ...indexable(`/platser/${params.id}`),
+    ...(await indexablePage(`/platser/${params.id}`, {
+      og: {
+        title: `${venue.name} – Usha Platform`,
+        description: `Se vad som händer på ${venue.name}.`,
+        ...(venue.image_url ? { images: [{ url: venue.image_url, alt: venue.name }] } : {}),
+      },
+    })),
     title: `${venue.name} – Usha Platform`,
     description: venue.city
       ? tMeta("detail.metaDescriptionCity", { name: venue.name, city: venue.city })
       : tMeta("detail.metaDescription", { name: venue.name }),
-    openGraph: {
-      title: `${venue.name} – Usha Platform`,
-      description: `Se vad som händer på ${venue.name}.`,
-    },
   };
 }
 

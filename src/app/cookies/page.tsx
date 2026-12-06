@@ -3,18 +3,21 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ConsentSettingsLink } from "@/components/consent-banner";
+import { indexablePage } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Cookiepolicy – Usha Platform",
-  description: "Hur Usha Platform använder cookies.",
-  alternates: { canonical: "/cookies" },
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  return {
     title: "Cookiepolicy – Usha Platform",
     description: "Hur Usha Platform använder cookies.",
-    url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/cookies`,
-    type: "website",
-  },
-};
+    ...(await indexablePage("/cookies", {
+      og: {
+        title: "Cookiepolicy – Usha Platform",
+        description: "Hur Usha Platform använder cookies.",
+        type: "website",
+      },
+    })),
+  };
+}
 
 export default async function CookiesPage() {
   const t = await getTranslations("cookiesPage");

@@ -3,19 +3,20 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { TERMS_S7_BUSINESS_EFFECTIVE_DATE } from "@/lib/legal/terms-effective";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("terms");
   return {
     title: `${t("title")} – Usha Platform`,
     description: "Användarvillkor för Usha Platform (usha.se).",
-    alternates: { canonical: "/terms" },
-    openGraph: {
-      title: `${t("title")} – Usha Platform`,
-      description: "Användarvillkor för Usha Platform (usha.se).",
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://usha.se"}/terms`,
-      type: "website",
-    },
+    ...(await indexablePage("/terms", {
+      og: {
+        title: `${t("title")} – Usha Platform`,
+        description: "Användarvillkor för Usha Platform (usha.se).",
+        type: "website",
+      },
+    })),
   };
 }
 

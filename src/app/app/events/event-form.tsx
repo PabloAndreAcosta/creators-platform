@@ -11,6 +11,7 @@ import { ArrowLeft, ImagePlus, X, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/toaster";
 import { uploadImage } from "@/lib/storage/upload-client";
 import { EVENT_CATEGORIES } from "./constants";
+import { THEME_DESCRIPTION_MAX_LENGTH, THEME_MAX_LENGTH } from "@/lib/listings/theme";
 import TimeSelect from "@/components/time-select";
 import PlacesAutocomplete from "@/components/places-autocomplete";
 
@@ -21,6 +22,8 @@ interface EventData {
   title: string;
   description: string | null;
   tldr?: string | null;
+  theme?: string | null;
+  theme_description?: string | null;
   category: string;
   price: number | null;
   duration_minutes: number | null;
@@ -374,6 +377,42 @@ export default function EventForm({
             placeholder={t("tldrPlaceholder")}
             className="w-full resize-none rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] px-4 py-3 text-sm outline-none transition focus:border-[var(--usha-gold)]/40"
           />
+        </div>
+
+        {/* Kvällens tema (2026-12-04). Sätts per kväll: i en serie är varje
+            datum ett eget evenemang, så temat redigeras på varje datum för
+            sig. Visas överst på eventsidan, i seriens datumlista, i
+            delningskortet och i påminnelsen dagen före. */}
+        <div className="space-y-3 rounded-xl border border-[var(--usha-gold)]/20 p-4">
+          <div>
+            <label htmlFor="theme" className="mb-1.5 block text-sm text-[var(--usha-muted)]">
+              {t("theme")}
+            </label>
+            <input
+              id="theme"
+              name="theme"
+              type="text"
+              maxLength={THEME_MAX_LENGTH}
+              defaultValue={event?.theme ?? ""}
+              placeholder={t("themePlaceholder")}
+              className="w-full rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] px-4 py-3 text-sm outline-none transition focus:border-[var(--usha-gold)]/40"
+            />
+          </div>
+          <div>
+            <label htmlFor="theme_description" className="mb-1.5 block text-sm text-[var(--usha-muted)]">
+              {t("themeDescription")}
+            </label>
+            <textarea
+              id="theme_description"
+              name="theme_description"
+              rows={2}
+              maxLength={THEME_DESCRIPTION_MAX_LENGTH}
+              defaultValue={event?.theme_description ?? ""}
+              placeholder={t("themeDescriptionPlaceholder")}
+              className="w-full resize-none rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] px-4 py-3 text-sm outline-none transition focus:border-[var(--usha-gold)]/40"
+            />
+          </div>
+          <p className="text-xs text-[var(--usha-muted)]">{t("themeHint")}</p>
         </div>
 
         {/* Date */}

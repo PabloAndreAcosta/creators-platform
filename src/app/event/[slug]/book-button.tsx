@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Ticket, Loader2, HeartPulse, Smartphone } from "lucide-react";
@@ -62,6 +62,8 @@ interface Props {
    * här skapas bara en vilande bokning som entrén bekräftar mot kvittot.
    */
   swish?: SwishOffer | null;
+  /** `?swish=1` (dörraffischen): Swish-rutan är öppen från början. */
+  openSwish?: boolean;
   /** Inloggad köpares adress, så Swish-steget slipper fråga igen. */
   buyerEmail?: string | null;
   /**
@@ -89,7 +91,7 @@ function soldOut(tt: TicketType) {
   return tt.capacity != null && tt.tickets_sold >= tt.capacity;
 }
 
-export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], passes = [], header, preselectTicketTypeId, preselectPassId, creditOre = 0, swish = null, buyerEmail = null }: Props) {
+export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], passes = [], header, preselectTicketTypeId, preselectPassId, creditOre = 0, swish = null, openSwish = false, buyerEmail = null }: Props) {
   const { toast } = useToast();
   const t = useTranslations("eventPage");
   const pathname = usePathname();
@@ -100,7 +102,13 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
   // sedan går köparen till biljettsidan och swishar där. Den sidan överlever
   // hoppet till Swish-appen och tillbaka, och det är där QR-koden dyker upp
   // när entrén bekräftat. Panelen själv tar aldrig emot betalningen.
-  const [swishOpen, setSwishOpen] = useState(false);
+  const [swishOpen, setSwishOpen] = useState(openSwish && !!swish);
+  const swishPanelRef = useRef<HTMLDivElement>(null);
+  // Öppnad från länken: rulla fram rutan så att e-postfältet syns direkt.
+  useEffect(() => {
+    if (openSwish && swish) swishPanelRef.current?.scrollIntoView({ block: "center" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [swishEmail, setSwishEmail] = useState(buyerEmail ?? "");
   const [swishName, setSwishName] = useState("");
   const [swishLoading, setSwishLoading] = useState(false);
@@ -551,7 +559,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
       {credit > 0 && <p className="mt-1 text-center text-[11px] text-[var(--usha-muted)]">{t("swishNoCredit")}</p>}
       </>
     ) : (
-      <div className="mt-3 rounded-2xl border border-[var(--usha-gold)]/40 bg-[var(--usha-card)] p-4 text-sm">
+      <div ref={swishPanelRef} className="mt-3 rounded-2xl border border-[var(--usha-gold)]/40 bg-[var(--usha-card)] p-4 text-sm">
         <p className="font-semibold">{t("swishTitle", { price: total })}</p>
         <p className="mt-1 leading-relaxed text-[var(--usha-muted)]">{t("swishLead")}</p>
         <input

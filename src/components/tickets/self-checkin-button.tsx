@@ -34,8 +34,11 @@ export function SelfCheckinButton({
   attendees,
   labels,
   onDone,
+  autoFocus,
 }: {
   bookingId: string;
+  /** Från påminnelsen: fokus på knappen så att ett tryck (eller Enter) räcker. */
+  autoFocus?: boolean;
   attendees?: SelfCheckinAttendee[];
   labels: SelfCheckinLabels;
   /** Annars laddas sidan om (server-komponenten ritar den levande biljetten). */
@@ -98,6 +101,7 @@ export function SelfCheckinButton({
       )}
       <button
         type="button"
+        autoFocus={autoFocus}
         onClick={go}
         disabled={busy || (party && chosen.size === 0)}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-green-600 px-4 py-4 text-lg font-bold text-white transition hover:bg-green-500 disabled:opacity-60"

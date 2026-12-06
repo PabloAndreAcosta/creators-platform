@@ -26,7 +26,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readShareToken, shareTokenMatches } from "@/lib/profiles/share-link";
 import { isAdminById } from "@/lib/admin/check";
 import { InstructorMinutesCard } from "@/components/instructor-minutes-card";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 import { visibleVenueEvents, formatEventDate, isTestEvent } from "@/lib/venues/public-events";
 import { isCancelled } from "@/lib/entrance/door-link";
 import { stockholmDay } from "@/lib/tickets/event-day";
@@ -58,7 +58,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const cats = profile.categories?.length ? profile.categories : (profile.category ? [profile.category] : []);
   const categoryLabel = cats.map((c: string) => CATEGORY_LABELS[c] || c).join(", ") || null;
   const description = profile.bio?.slice(0, 160) || t("metaDescriptionFallback", { category: categoryLabel || t("creatorFallbackName") });
-  const url = `https://usha.se/creators/${profile.slug || profile.id}`;
 
   // Empty profile (no bio and no active listings) → noindex.
   const { count: activeListings } = await supabase
@@ -75,14 +74,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     // Profilen nås som /creators/<id>, /creators/<slug> och via kreatörens
     // korta /<slug> (som omdirigerar hit). Sluggen är den adress vi vill ha
     // indexerad när den finns.
-    ...indexable(`/creators/${profile.slug || profile.id}`),
-    openGraph: {
-      title: t("metaTitleOg", { name: profile.full_name || t("creatorFallbackName") }),
-      description,
-      url,
-      type: "profile",
-      ...(profile.avatar_url ? { images: [{ url: profile.avatar_url, width: 400, height: 400, alt: profile.full_name || "Creator" }] } : {}),
-    },
+    ...(await indexablePage(`/creators/${profile.slug || profile.id}`, {
+      og: {
+        title: t("metaTitleOg", { name: profile.full_name || t("creatorFallbackName") }),
+        description,
+        type: "profile",
+        ...(profile.avatar_url ? { images: [{ url: profile.avatar_url, width: 400, height: 400, alt: profile.full_name || "Creator" }] } : {}),
+      },
+    })),
   };
 }
 

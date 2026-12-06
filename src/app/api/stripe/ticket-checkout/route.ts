@@ -293,9 +293,12 @@ export async function POST(req: NextRequest) {
       creator.tier ?? 'gratis',
       (creator as { creator_subcategory?: string | null }).creator_subcategory ?? null
     );
-    // Ushas egna arrangemang (usha_principal) bär ingen provision: pengarna är
-    // redan Ushas, och en avgift mot sig själv hade bara skräpat ner avräkningen.
-    const applicationFee = flow === "usha_principal" ? 0 : platformCommissionOre(amountInOre, 1); // per biljett, se * qty nedan
+    // Provisionen räknas även på Ushas egna arrangemang (Pablo 2026-12-03):
+    // plattformen tar alltid ut de avgifter som är satta. För usha_principal
+    // går inget till Stripe (buildConnectPaymentIntentData hoppar över avgiften
+    // när pengarna redan ligger på Ushas konto), men beloppet bokförs på
+    // bokningen så att plattformens intäkt syns i avräkning och statistik.
+    const applicationFee = platformCommissionOre(amountInOre, 1); // per biljett, se * qty nedan
     // OBS: applicationFee räknas per biljett på ordinarie pris nedan, och
     // avdraget dras från Ushas egen del i slutänden (se creditOre).
 

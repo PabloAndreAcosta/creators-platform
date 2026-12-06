@@ -5,7 +5,7 @@ import { Award, BadgeCheck, CalendarDays, GraduationCap, MapPin, Search, Ticket,
 import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { createClient } from "@/lib/supabase/server";
-import { indexable } from "@/lib/seo/metadata";
+import { indexablePage } from "@/lib/seo/metadata";
 import {
   COACHING_FORMATS,
   instructorHref,
@@ -19,14 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("meta.title"),
     description: t("meta.description"),
-    ...indexable("/instruktorer"),
-    openGraph: {
-      title: t("meta.title"),
-      description: t("meta.description"),
-      url: "https://usha.se/instruktorer",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/instruktorer", {
+      og: {
+        title: t("meta.title"),
+        description: t("meta.description"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

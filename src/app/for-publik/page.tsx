@@ -10,6 +10,7 @@ import { Trust } from "@/components/landing/trust";
 import { Footer } from "@/components/landing/footer";
 import { RedirectIfAuthed } from "@/components/landing/redirect-if-authed";
 import { PerksTeaser } from "@/components/perks/perk-list";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("forAudience");
@@ -18,8 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: "/for-publik" },
-    openGraph: { title, description, url: "https://usha.se/for-publik", type: "website", locale: "sv_SE", siteName: "Usha Platform" },
+    ...(await indexablePage("/for-publik", { og: { title, description, type: "website", siteName: "Usha Platform" } })),
   };
 }
 

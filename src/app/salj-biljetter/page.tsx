@@ -5,20 +5,21 @@ import { Check, Ticket, QrCode, Layers, Users, BellRing, Receipt, ArrowRight } f
 import { SiteNav } from "@/components/landing/site-nav";
 import { Footer } from "@/components/landing/footer";
 import { PayoutCalculator } from "@/components/landing/payout-calculator";
+import { indexablePage } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sellTickets");
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/salj-biljetter" },
-    openGraph: {
-      title: t("ogTitle"),
-      description: t("ogDescription"),
-      url: "https://usha.se/salj-biljetter",
-      type: "website",
-      siteName: "Usha Platform",
-    },
+    ...(await indexablePage("/salj-biljetter", {
+      og: {
+        title: t("ogTitle"),
+        description: t("ogDescription"),
+        type: "website",
+        siteName: "Usha Platform",
+      },
+    })),
   };
 }
 

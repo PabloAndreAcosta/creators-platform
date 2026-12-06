@@ -11,7 +11,7 @@
  * runSettlementPayouts rör omvärlden.
  */
 
-import { splitEventRevenue, type Split } from "./split";
+import { feeBeforeSplit, splitEventRevenue, type Split } from "./split";
 import { aggregateEventBookings, type SettlementBookingRow } from "./aggregate";
 import { payeeBlockCode, PAYEE_BLOCK_REASON } from "@/lib/payments/beta-gate";
 
@@ -119,12 +119,13 @@ export interface PayoutDecision {
  * flytta pengar går att testa utan att något kan flyttas.
  */
 export function decidePayout(c: PayoutCandidate): PayoutDecision {
-  // commissionRate spelar ingen roll här: delningen räknas före Usha-avgiften,
-  // så platform_fee påverkar inte partnerns andel. Noll gör det uttryckligt.
+  // Från FEE_BEFORE_SPLIT_FROM dras Ushas avgift innan delningen; äldre kvällar
+  // delas som förut på hela intäkten. Noll som sats: bara sparade avgifter räknas.
   const totals = aggregateEventBookings(c.bookings, 0);
   const split = splitEventRevenue({
     grossOre: totals.grossOre,
     refundedOre: totals.refundedOre,
+    platformFeeOre: feeBeforeSplit(c.eventDate) ? totals.platformFeeOre : 0,
     vatRate: c.vatRate,
     partnerPercent: c.partnerPercent,
   });

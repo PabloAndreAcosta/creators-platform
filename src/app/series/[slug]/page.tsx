@@ -1,6 +1,7 @@
 export const revalidate = 60; // ISR: revalidate every 60 seconds
 
 import { createClient } from "@/lib/supabase/server";
+import { fetchListingThemes } from "@/lib/listings/theme";
 import { safeJsonLd } from "@/lib/json-ld";
 import { getSaleState } from "@/lib/listings/sale-state";
 import { eveningIsOver } from "@/lib/tickets/evening";
@@ -30,6 +31,9 @@ import { FollowUs } from "@/components/follow-us";
 import { getTranslations, getLocale } from "next-intl/server";
 import { canonicalSeriesSlug } from "@/lib/listings/series-aliases";
 import { seriesRepresentative } from "@/lib/listings/series-representative";
+import { PollCard } from "@/components/polls/poll-card";
+import { loadPublicPolls } from "@/lib/polls/data";
+import { asLocale, indexablePage } from "@/lib/seo/metadata";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -37,10 +41,13 @@ interface Props {
 
 type Occurrence = {
   id: string;
+  series_id?: string | null;
   slug: string | null;
   title: string;
   description: string | null;
   tldr?: string | null;
+  /** Kvällens tema (lib/listings/theme.ts), hämtas separat. */
+  theme?: string | null;
   category: string;
   price: number | null;
   event_date: string | null;
@@ -66,7 +73,7 @@ type Occurrence = {
 };
 
 const SERIES_COLUMNS =
-  "id, slug, title, description, tldr, category, price, event_date, event_time, event_end_time, event_location, event_venue, event_city, event_lat, event_lng, image_url, user_id, content_language, organizer_name, created_at, capacity, tickets_sold, early_bird_start, early_bird_end, early_bird_price, public_sale_at, ticket_types(price)";
+  "id, series_id, slug, title, description, tldr, category, price, event_date, event_time, event_end_time, event_location, event_venue, event_city, event_lat, event_lng, image_url, user_id, content_language, organizer_name, created_at, capacity, tickets_sold, early_bird_start, early_bird_end, early_bird_price, public_sale_at, ticket_types(price)";
 
 async function fetchBySeriesSlug(slug: string): Promise<Occurrence[]> {
   const supabase = await createClient();
@@ -77,7 +84,11 @@ async function fetchBySeriesSlug(slug: string): Promise<Occurrence[]> {
     .eq("is_active", true)
     .eq("is_public", true)
     .order("event_date", { ascending: true });
-  return (data as Occurrence[] | null) ?? [];
+  const rows = (data as Occurrence[] | null) ?? [];
+  // Kvällens tema i egen fråga, så att seriesidan fungerar även innan
+  // migrationen med kolumnen är körd.
+  const themes = await fetchListingThemes(supabase, rows.map((r) => r.id));
+  return rows.map((r) => ({ ...r, theme: themes.get(r.id)?.theme ?? null }));
 }
 
 /**
@@ -114,31 +125,46 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (occurrences.length === 0) return { title: t("metaTitleFallback") };
 
   const s = seriesRepresentative(occurrences, new Date().toISOString().slice(0, 10))!;
+  // Saknar representanten bild: ta seriens första kväll som har en (redan
+  // hämtad). Annars sätter indexablePage sajtens standardbild.
+  const image = s.image_url ?? occurrences.find((o) => o.image_url)?.image_url ?? null;
   const title = t("metaTitle", { title: s.title });
   // Samma behandling som eventsidan: plats först, dekorativ inledning och
   // andraspråk bort. Utan det inleds förhandsvisningen med brödtextens början
   // och kan svämma över i den engelska halvan.
-  const description =
+  const baseDescription =
     buildPreviewDescription([s.event_location?.split(",")[0]?.trim()], s.tldr?.trim() || s.description, 160) ||
     t("metaDescription", { title: s.title });
-  const url = `${appUrl()}/series/${canonicalSeriesSlug(params.slug)}`;
+  // Närmaste kommande kvälls tema först i delningskortet — det är det som
+  // marknadsförs. (Representanten ovan är den SISTA kommande kvällen, så
+  // temat letas upp för sig.)
+  const today = new Date().toISOString().slice(0, 10);
+  const nextTheme = occurrences.find(
+    (o) => o.theme && (!o.event_date || o.event_date.slice(0, 10) >= today)
+  )?.theme;
+  const tEventMeta = await getTranslations({ locale, namespace: "eventPage" });
+  const description = nextTheme
+    ? `${tEventMeta("themeLabel")}: ${nextTheme}. ${baseDescription}`
+    : baseDescription;
 
   return {
     title,
     description,
-    alternates: { canonical: url },
-    openGraph: {
-      title,
-      description,
-      url,
-      type: "website",
-      ...(s.image_url ? { images: [{ url: s.image_url, width: 1200, height: 630, alt: s.title }] } : {}),
-    },
+    ...(await indexablePage(`/series/${canonicalSeriesSlug(params.slug)}`, {
+      fixedLocale: asLocale(occurrences[0]?.content_language),
+      og: {
+        title,
+        description,
+        type: "website",
+        ...(image ? { images: [{ url: image, width: 1200, height: 630, alt: s.title }] } : {}),
+      },
+    })),
     twitter: {
-      card: s.image_url ? "summary_large_image" : "summary",
+      // Utan egen bild ärver twitter standardbilden från openGraph.
+      card: "summary_large_image",
       title,
       description,
-      ...(s.image_url ? { images: [s.image_url] } : {}),
+      ...(image ? { images: [image] } : {}),
     },
   };
 }
@@ -165,6 +191,7 @@ function OccurrenceRow({
   locale,
   priceLabel,
   ctaLabel,
+  themeLabel,
   crew = [],
   crewLabels,
 }: {
@@ -173,6 +200,8 @@ function OccurrenceRow({
   locale: string;
   priceLabel: string | null;
   ctaLabel: string;
+  /** "Kvällens tema" på besökarens språk. */
+  themeLabel: string;
   crew?: CrewMember[];
   crewLabels?: { taxi_dancer: string; instructor: string; collaborator?: string };
 }) {
@@ -180,7 +209,7 @@ function OccurrenceRow({
   return (
     <Link
       href={href}
-      className={`flex items-center justify-between gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30 ${past ? "opacity-70" : ""}`}
+      className={`usha-rise flex items-center justify-between gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30 ${past ? "opacity-70" : ""}`}
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -198,6 +227,11 @@ function OccurrenceRow({
             </span>
           )}
         </div>
+        {o.theme && (
+          <p className="mt-1.5 text-sm font-medium text-[var(--usha-white)] [overflow-wrap:anywhere]">
+            <span className="text-[var(--usha-gold)]">{themeLabel}:</span> {o.theme}
+          </p>
+        )}
         {crewLabels && <EveningCrew crew={crew} labels={crewLabels} />}
       </div>
       <div className="flex shrink-0 items-center gap-3">
@@ -230,6 +264,11 @@ export default async function SeriesPage(props: Props) {
   const locale = await resolveLocale(series);
   const t = await getTranslations({ locale, namespace: "seriesPage" });
   const isOwnSeries = !!user && user.id === series.user_id;
+  // Öppna omröstningar som arrangören knutit till serien (samma nyckel som
+  // DJ-önskemålen). Bara när kvällarna faktiskt delar series_id.
+  const seriesPolls = series.series_id
+    ? (await loadPublicPolls(user?.id ?? null, { scopeKey: `series:${series.series_id}`, closedLimit: 0 })).open
+    : [];
   const [{ count: followerCount }, { data: myFollow }] = await Promise.all([
     supabase.from("follows").select("id", { count: "exact", head: true }).eq("followed_id", series.user_id),
     user
@@ -275,7 +314,12 @@ export default async function SeriesPage(props: Props) {
   const tEvent = await getTranslations({ locale, namespace: "eventPage" });
 
   const now = new Date();
-  const seriesOrganizer = eventOrganizer({ organizerName: series.organizer_name, profile: creator ?? null });
+  const seriesPath = `/series/${canonicalSeriesSlug(params.slug)}`;
+  const seriesOrganizer = eventOrganizer({
+    organizerName: series.organizer_name,
+    profile: creator ?? null,
+    fallbackPath: seriesPath,
+  });
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "EventSeries",
@@ -318,6 +362,7 @@ export default async function SeriesPage(props: Props) {
           },
           organizerName: o.organizer_name,
           profile: creator ?? null,
+          organizerPath: seriesPath,
           offers: [{ price: tiers.length ? Math.min(...tiers) : sale.price }],
           availability: availabilityFromSale(sale),
           validFrom: saleValidFrom(o),
@@ -357,13 +402,17 @@ export default async function SeriesPage(props: Props) {
           {t("backTo", { name: creator?.full_name || t("theCreator") })}
         </Link>
 
-        {/* Series header */}
+        {/* Series header. Ramen har fast proportion (2:1, som eventsidans
+            omslag) så att rubriken under inte hoppar ned när bilden laddat —
+            utan den var layout-shift 0,15 på mobil. usha-hero-frame klipper
+            med overflow: clip, inte hidden: hidden gör ramen till en
+            scrollbehållare och då står omslagets scrollrörelse still. */}
         {series.image_url && (
-          <div className="mb-6 overflow-hidden rounded-2xl">
+          <div className="usha-hero-frame mb-6 aspect-[2/1] max-h-[260px] w-full rounded-2xl sm:max-h-[340px] md:max-h-[420px]">
             <img
               src={series.image_url}
               alt={series.title}
-              className="w-full max-h-[260px] object-cover sm:max-h-[340px] md:max-h-[420px]"
+              className="usha-hero-drift h-full w-full object-cover"
             />
           </div>
         )}
@@ -407,7 +456,7 @@ export default async function SeriesPage(props: Props) {
 
         {/* Upcoming */}
         <div className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">
+          <h2 className="usha-rise mb-3 text-lg font-semibold">
             {t("upcomingHeading")} {upcoming.length > 0 && <span className="text-[var(--usha-muted)]">({upcoming.length})</span>}
           </h2>
           {upcoming.length > 0 ? (
@@ -419,6 +468,7 @@ export default async function SeriesPage(props: Props) {
                   locale={locale}
                   priceLabel={priceLabel(o)}
                   ctaLabel={t("book")}
+                  themeLabel={tEvent("themeLabel")}
                   crew={crewByListing.get(o.id)}
                   crewLabels={crewLabels}
                 />
@@ -431,10 +481,24 @@ export default async function SeriesPage(props: Props) {
           )}
         </div>
 
+        {seriesPolls.length > 0 && (
+          <div className="mt-8 space-y-4">
+            {seriesPolls.map((p) => (
+              <PollCard
+                key={p.id}
+                poll={p}
+                viewerId={user?.id ?? null}
+                backPath={`/series/${canonicalSeriesSlug(params.slug)}`}
+                linkToPage
+              />
+            ))}
+          </div>
+        )}
+
         {/* Past — library of previous occurrences */}
         {past.length > 0 && (
           <div className="mt-8">
-            <h2 className="mb-3 text-lg font-semibold">
+            <h2 className="usha-rise mb-3 text-lg font-semibold">
               {t("pastHeading")} <span className="text-[var(--usha-muted)]">({past.length})</span>
             </h2>
             <div className="space-y-2.5">
@@ -446,6 +510,7 @@ export default async function SeriesPage(props: Props) {
                   locale={locale}
                   priceLabel={priceLabel(o)}
                   ctaLabel={isWasThere(o, nowForRows) ? tEvent("wasThereButton") : t("view")}
+                  themeLabel={tEvent("themeLabel")}
                 />
               ))}
             </div>
@@ -456,7 +521,7 @@ export default async function SeriesPage(props: Props) {
         {creator && (
           <Link
             href={creatorUrl}
-            className="mt-8 flex items-center gap-3 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30"
+            className="usha-rise mt-8 flex items-center gap-3 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30"
           >
             {creator.avatar_url ? (
               <Image
