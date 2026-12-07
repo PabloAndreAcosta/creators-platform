@@ -92,14 +92,14 @@ beforeEach(() => {
 describe("commerceMessage", () => {
   it("har kväll, datum och referens, inga otillåtna tecken, högst 50", () => {
     const m = commerceMessage("The Lab – torsdagar på Bacchi", "2026-11-26", BOOKING);
-    expect(m).toBe("The Lab 26-11 ref 7F1C2A9E");
+    expect(m).toBe("The Lab 26 nov ref 7F1C2A9E");
     expect(m.length).toBeLessThanOrEqual(50);
     expect(m).not.toMatch(/\//);
   });
   it("kortar en lång titel men behåller referensen", () => {
     const m = commerceMessage("Salsa & bachata / social dance night with live band and DJ", "2026-01-02", BOOKING);
     expect(m.length).toBeLessThanOrEqual(50);
-    expect(m.endsWith("02-01 ref 7F1C2A9E")).toBe(true);
+    expect(m.endsWith(" 2 jan ref 7F1C2A9E")).toBe(true);
     expect(m).toMatch(/^[a-zA-ZåäöÅÄÖéÉüÜ0-9 !?(),.\-:;]+$/);
   });
 });

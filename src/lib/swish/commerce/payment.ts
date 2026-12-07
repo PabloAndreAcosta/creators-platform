@@ -69,11 +69,15 @@ export const INSTRUCTION_ID = /^[0-9A-F]{32}$/;
 /**
  * Meddelandet i Swish-appen: kväll, datum och bokningsreferens. Swish tillåter
  * bara a-ö A-Ö 0-9, mellanslag och !?(),.-:; och högst 50 tecken. Ett
- * snedstreck ger RP02 i MSS, därför "26-11" och inte "26/11".
+ * snedstreck ger RP02 i MSS. Datumet skrivs "26 nov": "26-11" lästes som ett
+ * klockslag (Pablo 2026-12-07).
  */
+const MANADER = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+
 export function commerceMessage(title: string, eventDate: string | null, bookingId: string): string {
   const ref = ` ref ${bookingId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
-  const date = eventDate ? ` ${eventDate.slice(8, 10)}-${eventDate.slice(5, 7)}` : "";
+  const month = eventDate ? MANADER[Number(eventDate.slice(5, 7)) - 1] : undefined;
+  const date = eventDate && month ? ` ${Number(eventDate.slice(8, 10))} ${month}` : "";
   const clean = (s: string) => s.replace(/[^a-zA-ZåäöÅÄÖéÉüÜ0-9 !?(),.\-:;]/g, " ").replace(/\s+/g, " ").trim();
   const short = clean(title.replace(/\s*[–-]\s.*$/, "")) || clean(title) || "Usha";
   const room = 50 - ref.length - date.length;
