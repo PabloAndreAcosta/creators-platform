@@ -326,6 +326,7 @@ export const CONTEXTUAL_ROUTES: Record<string, string> = {
   "/app/events/[id]/codes": "Nås från eventsidan.",
   "/app/events/[id]/entre": "Nås från knappraden på eventsidan; öppnas av den som står i dörren.",
   "/app/swish/bekrafta/[bookingId]": "Ett Swish-köp att bekräfta — nås från notisen som går till säljaren och dörrpersonalen när en gäst tryckt Jag har swishat. Tillfällig tills Swish Handel bekräftar automatiskt.",
+  "/app/benify": "Benify-köp: utfärda klippkort från en Benify-order och se ångrade köp att kreditera — nås från Epassi-sidan och från notisen Kreditera i Benify.",
   "/app/epassi":"Epassi-köp att bekräfta — nås från notisen som skickas när en kund väljer att betala ett klippkort med friskvårdsbidrag.",
   "/app/events/new": "Nås från Skapa-knappen i eventlistan.",
   "/app/events/open": "Nås från eventlistan.",

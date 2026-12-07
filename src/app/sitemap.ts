@@ -34,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/refund-policy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${baseUrl}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${baseUrl}/terms`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${baseUrl}/angerblankett`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${baseUrl}/cookies`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${baseUrl}/sakerhet`, changeFrequency: "yearly", priority: 0.3 },
   ];

@@ -504,7 +504,7 @@ export default function EntrancePage() {
                     {s.guest_name || s.guest_email || t("guest")}
                   </p>
                   <p className="truncate text-xs text-[var(--usha-muted)]">
-                    {s.payment_method === "swish" ? `${t("swishTag")} · ` : s.payment_method === "epassi" ? `${t("epassiTag")} · ` : ""}
+                    {s.payment_method === "swish" ? `${t("swishTag")} · ` : s.payment_method === "epassi" ? `${t("epassiTag")} · ` : s.payment_method === "benify" ? `${t("benifyTag")} · ` : ""}
                     {s.ticket_type_name ?? ""}
                     {s.guest_count && s.guest_count > 1 ? ` · ${t("seats", { n: s.guest_count })}` : ""}
                   </p>

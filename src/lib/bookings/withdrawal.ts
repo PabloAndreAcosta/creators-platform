@@ -132,8 +132,13 @@ export function sameEmail(a: string | null | undefined, b: string | null | undef
 
 /**
  * Hur köparen får pengarna tillbaka: kortköp via Stripe direkt, allt annat
- * (Swish och Epassi landar inte hos Stripe) för hand av Usha.
+ * (Swish, Epassi och Benify landar inte hos Stripe) för hand av Usha.
+ * Förmånsportalerna går aldrig via Stripe, oavsett stripe_payment_id: pengarna
+ * ska tillbaka till portalen (krediteras där).
  */
-export function refundMethodFor(b: { stripe_payment_id: string | null }): "stripe" | "manual" {
+export const NEVER_STRIPE_REFUND = ["benify", "epassi"] as const;
+
+export function refundMethodFor(b: { stripe_payment_id: string | null; payment_method?: string | null }): "stripe" | "manual" {
+  if ((NEVER_STRIPE_REFUND as readonly string[]).includes(b.payment_method ?? "")) return "manual";
   return b.stripe_payment_id ? "stripe" : "manual";
 }
