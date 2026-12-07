@@ -70,7 +70,7 @@ export const DASHBOARD_NAMESPACES = [
 ] as const;
 
 /** src/app/(auth)/ — inloggning, registrering, lösenord. */
-export const AUTH_NAMESPACES = ["auth", "errorPage", "feedback", "forgotPassword", "resetPassword"] as const;
+export const AUTH_NAMESPACES = ["auth", "bankidDirect", "errorPage", "feedback", "forgotPassword", "resetPassword"] as const;
 
 /**
  * Plocka ut de angivna namespacen. Okända hoppas tyst över — en lista som

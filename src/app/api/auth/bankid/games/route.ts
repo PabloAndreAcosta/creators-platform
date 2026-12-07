@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createBankIdSession } from "@/lib/signicat/client";
 import { signCookieValue } from "@/lib/signicat/crypto";
 import { gamesReturnUrl, gamesSecret, safeGamesReturn } from "@/lib/bankid/games-token";
+import { setOrderCookie, startIdentification } from "@/lib/bankid/provider";
+
+export const runtime = "nodejs";
 
 /**
  * GET /api/auth/bankid/games?return=/spel/?vuxen
@@ -21,10 +23,11 @@ export async function GET(req: NextRequest) {
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
-    const session = await createBankIdSession(baseUrl);
+    const session = await startIdentification(req, baseUrl, "sbid");
 
     const response = NextResponse.redirect(session.authenticationUrl);
-    response.cookies.set("bankid_session", signCookieValue({ sessionId: session.id, mode: "games", ret }), {
+    setOrderCookie(response, session);
+    response.cookies.set("bankid_session", signCookieValue({ sessionId: session.sessionId, mode: "games", ret }), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
