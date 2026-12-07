@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyCookieValue } from "@/lib/signicat/crypto";
+import { gamesReturnUrl } from "@/lib/bankid/games-token";
 import type { BankIdSessionData, BankIdSubject } from "@/lib/bankid/finish";
 import type { CollectResponse } from "./client";
 import { failedFinishStatus, failedHintKey, pendingHintKey, type FinishStatus, type LaunchMode } from "./hints";
@@ -48,6 +49,18 @@ export function loadDirect(req: NextRequest): LoadedDirect | null {
 export function nonceMatches(order: DirectOrder, nonce: unknown): boolean {
   if (nonce == null || nonce === "") return true;
   return typeof nonce === "string" && safeEqual(nonce, order.nonce);
+}
+
+/**
+ * Vart en collect utan giltig order skickar: login-läget tillbaka till /login,
+ * spelen tillbaka till spelen, annars /signup (som callbacken).
+ */
+export function noOrderRedirect(req: NextRequest, baseUrl: string): string {
+  const session = verifyCookieValue<BankIdSessionData>(req.cookies.get("bankid_session")?.value ?? "");
+  if (session?.mode === "login") return `${baseUrl}/login?bankid=error`;
+  if (session?.mode === "add") return `${baseUrl}/dashboard/profile?bankid=error`;
+  if (session?.mode === "games") return gamesReturnUrl(session.ret ?? "", { fel: "fel" });
+  return `${baseUrl}/signup?bankid=error`;
 }
 
 export function clearOrder(response: NextResponse): NextResponse {

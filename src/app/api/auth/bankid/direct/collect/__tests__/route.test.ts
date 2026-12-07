@@ -8,6 +8,9 @@ const collect = vi.hoisted(() => vi.fn());
 const existing = vi.hoisted(() => ({ value: null as null | { id: string } }));
 const update = vi.hoisted(() => vi.fn());
 const getUser = vi.hoisted(() => vi.fn());
+const findTarget = vi.hoisted(() => vi.fn());
+const signIn = vi.hoisted(() => vi.fn());
+const finishSignIn = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/bankid/direct/client", async (orig) => ({
   ...(await orig<typeof import("@/lib/bankid/direct/client")>()),
@@ -28,6 +31,11 @@ vi.mock("@/lib/supabase/admin", () => ({
     }),
   }),
 }));
+vi.mock("@/lib/bankid/login", () => ({ findBankIdLoginTarget: (...a: unknown[]) => findTarget(...a) }));
+vi.mock("@/lib/bankid/session", () => ({
+  signInServerSide: (...a: unknown[]) => signIn(...a),
+  finishSignIn: (...a: unknown[]) => finishSignIn(...a),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser } }) }));
 
 import { NextRequest } from "next/server";
@@ -47,8 +55,10 @@ const baseOrder: DirectOrder = {
   uid: null,
 };
 
-function req(opts: { mode?: string; order?: Partial<DirectOrder>; body?: object } = {}) {
-  const session = signCookieValue({ sessionId: "direct:s1", role: "creator", subcategory: "general", mode: opts.mode ?? "signup", next: null });
+function req(opts: { mode?: string; order?: Partial<DirectOrder>; body?: object; session?: object } = {}) {
+  const session = signCookieValue(
+    opts.session ?? { sessionId: "direct:s1", role: "creator", subcategory: "general", mode: opts.mode ?? "signup", next: null },
+  );
   const order = sealOrder({ ...baseOrder, ...opts.order });
   return new NextRequest("https://usha.se/api/auth/bankid/direct/collect", {
     method: "POST",
@@ -152,5 +162,68 @@ describe("direkt BankID, collect", () => {
     collect.mockRejectedValue(new BankIdApiError(404, "notFound"));
     const body = await (await POST(req())).json();
     expect(body).toMatchObject({ status: "failed", redirect: "https://usha.se/signup?bankid=failed" });
+  });
+
+  it("utan order i login-läget: tillbaka till /login", async () => {
+    const session = signCookieValue({ sessionId: "direct:s1", role: "customer", mode: "login", next: null });
+    const r = new NextRequest("https://usha.se/api/auth/bankid/direct/collect", {
+      method: "POST",
+      headers: { cookie: `bankid_session=${session}` },
+      body: "{}",
+    });
+    const body = await (await POST(r)).json();
+    expect(body.redirect).toBe("https://usha.se/login?bankid=error");
+  });
+
+  it("login-läget: befintligt konto loggas in och går till next", async () => {
+    collect.mockResolvedValue(complete);
+    findTarget.mockResolvedValue({ ok: true, userId: "u1", email: "a@b.se", emailProven: true });
+    const res = await POST(
+      req({ session: { sessionId: "direct:s1", role: "customer", subcategory: "general", mode: "login", next: "/app/events" } }),
+    );
+    const body = await res.json();
+    expect(body).toMatchObject({ status: "complete", redirect: "https://usha.se/app/events" });
+    expect(findTarget).toHaveBeenCalledWith(expect.anything(), expect.any(String));
+    expect(signIn).toHaveBeenCalledWith(expect.anything(), "a@b.se");
+    expect(finishSignIn).toHaveBeenCalled();
+  });
+
+  it("login-läget: inget konto → skapa konto med bankid_verified", async () => {
+    collect.mockResolvedValue(complete);
+    findTarget.mockResolvedValue({ ok: false, reason: "no_account" });
+    const res = await POST(req({ session: { sessionId: "direct:s1", role: null, mode: "login", next: null } }));
+    expect((await res.json()).redirect).toBe("https://usha.se/signup/bankid");
+    expect(res.cookies.get("bankid_verified")?.value).toBeTruthy();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  describe("vuxenspelen", () => {
+    const games = { sessionId: "direct:s1", mode: "games", ret: "/spel/?kod=ABCDE" };
+    beforeEach(() => {
+      process.env.GAMES_AGE_SECRET = "hemligt";
+    });
+
+    it("vuxen får ett bevis tillbaka till spelet, utan databas", async () => {
+      collect.mockResolvedValue(complete);
+      const body = await (await POST(req({ session: games }))).json();
+      expect(body.redirect).toMatch(/^https:\/\/ushagames\.se\/spel\/\?kod=ABCDE#legitimering=[\w-]+\.[\w-]+$/);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("under 18 får inget bevis", async () => {
+      const year = new Date().getFullYear() - 10;
+      collect.mockResolvedValue({
+        ...complete,
+        completionData: { user: { personalNumber: `${year}01011234`, name: "A B", givenName: "A", surname: "B" } },
+      });
+      const body = await (await POST(req({ session: games }))).json();
+      expect(body.redirect).toBe("https://ushagames.se/spel/?kod=ABCDE#legitimering-fel=under18");
+    });
+
+    it("avbrutet i appen → fel=avbrutet", async () => {
+      collect.mockResolvedValue({ orderRef: "x", status: "failed", hintCode: "userCancel" });
+      const body = await (await POST(req({ session: games }))).json();
+      expect(body.redirect).toBe("https://ushagames.se/spel/?kod=ABCDE#legitimering-fel=avbrutet");
+    });
   });
 });

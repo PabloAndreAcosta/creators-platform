@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BankIdApiError, bankIdCollect } from "@/lib/bankid/direct/client";
-import { appBaseUrl, clearOrder, interpretCollect, loadDirect, nonceMatches, parseLaunchMode } from "@/lib/bankid/direct/collect";
+import { appBaseUrl, clearOrder, interpretCollect, loadDirect, noOrderRedirect, nonceMatches, parseLaunchMode } from "@/lib/bankid/direct/collect";
 import { finishBankId } from "@/lib/bankid/finish";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,16 +22,20 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { launch?: unknown; nonce?: unknown };
   const launch = parseLaunchMode(body.launch);
 
+  // Grovt skydd per IP (många kan legitimera sig samtidigt på samma wifi,
+  // t.ex. ett evenemang: varje legitimering frågar 30 gånger i minuten).
   const { rateLimit, getRateLimitKey } = await import("@/lib/rate-limit");
-  if (!rateLimit(getRateLimitKey(req, "bankid-collect"), 90, 60_000).allowed) {
-    return NextResponse.json({ status: "pending", hintKey: "hintInProgress" }, { status: 429, headers: noStore });
-  }
+  const tooMany = () => NextResponse.json({ status: "pending", hintKey: "hintInProgress" }, { status: 429, headers: noStore });
+  if (!rateLimit(getRateLimitKey(req, "bankid-collect-ip"), 600, 60_000).allowed) return tooMany();
 
   const loaded = loadDirect(req);
   if (!loaded) {
-    return clearOrder(NextResponse.json({ status: "failed", hintKey: "failExpired", redirect: `${baseUrl}/signup?bankid=error` }, { headers: noStore }));
+    return clearOrder(NextResponse.json({ status: "failed", hintKey: "failExpired", redirect: noOrderRedirect(req, baseUrl) }, { headers: noStore }));
   }
   const { order, session } = loaded;
+
+  // Den egentliga gränsen gäller ordern, inte nätet.
+  if (!rateLimit(`bankid-collect-order:${order.sid}`, 60, 60_000).allowed) return tooMany();
 
   const finishAs = (status: "pending" | "failed" | "complete", hintKey?: string) => (url: string) =>
     clearOrder(NextResponse.json({ status, hintKey, redirect: url }, { headers: noStore }));

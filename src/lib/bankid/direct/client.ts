@@ -10,9 +10,12 @@ import https from "https";
  * Miljövariabler (inga hemligheter i koden):
  *   BANKID_API_URL           t.ex. https://appapi2.bankid.com/rp/v6.0
  *                            (test: https://appapi2.test.bankid.com/rp/v6.0)
- *   BANKID_CERT_P12_BASE64   RP-certifikatet (.p12) som base64
- *   BANKID_CERT_PASSPHRASE   lösenordet till .p12-filen
  *   BANKID_CA_PEM            BankID:s rotcertifikat för API:t (PEM, eller PEM som base64)
+ * plus RP-certifikatet, på ett av två sätt:
+ *   a) BANKID_CERT_P12_BASE64 + BANKID_CERT_PASSPHRASE   (.p12 som base64)
+ *   b) BANKID_CERT_PEM + BANKID_KEY_PEM [+ BANKID_CERT_PASSPHRASE om nyckeln är krypterad]
+ * b) finns för .p12-filer med gammal kryptering (RC2/3DES) som OpenSSL 3 i
+ * Node 18+ vägrar läsa ("unsupported"). Konvertering: se PR #675.
  */
 
 export const BANKID_TEST_API_URL = "https://appapi2.test.bankid.com/rp/v6.0";
@@ -67,24 +70,38 @@ function pemFromEnv(value: string): string {
   return Buffer.from(v, "base64").toString("utf-8");
 }
 
-export function directConfigured(): boolean {
-  return Boolean(process.env.BANKID_CERT_P12_BASE64 && process.env.BANKID_CERT_PASSPHRASE && process.env.BANKID_CA_PEM);
+/** Finns allt som behövs för att prata med BankID? */
+export function directConfigured(env: Env = process.env): boolean {
+  const p12 = Boolean(env.BANKID_CERT_P12_BASE64 && env.BANKID_CERT_PASSPHRASE);
+  const pem = Boolean(env.BANKID_CERT_PEM && env.BANKID_KEY_PEM);
+  return Boolean(env.BANKID_CA_PEM) && (p12 || pem);
 }
+
+/** TLS-alternativen för klientcertifikatet, ur env. */
+export function tlsOptions(env: Env = process.env): https.AgentOptions {
+  if (!directConfigured(env)) {
+    throw new Error("BankID direct: BANKID_CA_PEM och antingen BANKID_CERT_P12_BASE64+BANKID_CERT_PASSPHRASE eller BANKID_CERT_PEM+BANKID_KEY_PEM måste vara satta.");
+  }
+  const ca = pemFromEnv(env.BANKID_CA_PEM!);
+  if (env.BANKID_CERT_PEM && env.BANKID_KEY_PEM) {
+    return {
+      cert: pemFromEnv(env.BANKID_CERT_PEM),
+      key: pemFromEnv(env.BANKID_KEY_PEM),
+      passphrase: env.BANKID_CERT_PASSPHRASE || undefined,
+      ca,
+    };
+  }
+  return { pfx: Buffer.from(env.BANKID_CERT_P12_BASE64!, "base64"), passphrase: env.BANKID_CERT_PASSPHRASE, ca };
+}
+
+type Env = Record<string, string | undefined>;
 
 let cachedAgent: https.Agent | null = null;
 
 function agent(): https.Agent {
   if (cachedAgent) return cachedAgent;
-  const p12 = process.env.BANKID_CERT_P12_BASE64;
-  const passphrase = process.env.BANKID_CERT_PASSPHRASE;
-  const ca = process.env.BANKID_CA_PEM;
-  if (!p12 || !passphrase || !ca) {
-    throw new Error("BankID direct: BANKID_CERT_P12_BASE64, BANKID_CERT_PASSPHRASE och BANKID_CA_PEM måste vara satta.");
-  }
   cachedAgent = new https.Agent({
-    pfx: Buffer.from(p12, "base64"),
-    passphrase,
-    ca: pemFromEnv(ca),
+    ...tlsOptions(),
     keepAlive: true,
     minVersion: "TLSv1.2",
   });
