@@ -223,7 +223,7 @@ export async function withdrawPurchase(
     receivedAt: now,
     refundOre: refund?.amount ?? refundOre,
     refundMethod: effectiveMethod,
-    paymentMethodLabel: booking.stripe_payment_id ? "Stripe" : paymentLabel(booking.payment_method),
+    paymentMethodLabel: refundMethodFor(booking) === "stripe" ? "Stripe" : paymentLabel(booking.payment_method),
     refundDueAt: due,
     benifyOrder,
   };

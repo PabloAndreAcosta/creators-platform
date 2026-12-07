@@ -216,6 +216,8 @@ export default async function GuestTicketPage({
     cancel: tE("cancel"),
     done: tE("done", { when: "{when}" }),
     failed: tE("failed"),
+    emailLabel: tE("emailLabel"),
+    emailMismatch: tE("emailMismatch"),
   };
 
   // "Följ oss" efter köpet. Gästen (utan konto) får en fråga med aktivt ja;
@@ -566,6 +568,7 @@ export default async function GuestTicketPage({
               bookingId={booking.id}
               locale={locale}
               labels={earlyStartLabels}
+              initialEmail={buyerEmail}
               requestedAt={booking.pass_early_start_requested_at}
             />
           )}

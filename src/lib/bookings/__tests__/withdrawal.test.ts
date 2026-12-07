@@ -335,4 +335,16 @@ describe("withdrawPurchase – Benify", () => {
     const r = await withdrawPurchase(db.client, { bookingId: ID, name: "Anna", email: "anna@example.se", now: NOW });
     expect(r).toMatchObject({ ok: true, refundOre: 65000 });
   });
+
+  it("Benify och Epassi återbetalas aldrig via Stripe, även med ett stripe_payment_id", async () => {
+    expect(refundMethodFor({ stripe_payment_id: "pi_x", payment_method: "benify" })).toBe("manual");
+    expect(refundMethodFor({ stripe_payment_id: "pi_x", payment_method: "epassi" })).toBe("manual");
+    expect(refundMethodFor({ stripe_payment_id: "pi_x", payment_method: null })).toBe("stripe");
+    const db = seed({ ...benify, stripe_payment_id: "pi_1" });
+    const r = await withdrawPurchase(db.client, { bookingId: ID, name: "Anna", email: "anna@example.se", now: NOW });
+    expect(r).toMatchObject({ ok: true, refundMethod: "manual" });
+    expect(refund).not.toHaveBeenCalled();
+    expect(db.tables.booking_withdrawals[0].refund_method).toBe("manual");
+    expect(receipt).toHaveBeenCalledWith(expect.objectContaining({ paymentMethodLabel: "Benify" }));
+  });
 });

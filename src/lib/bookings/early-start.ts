@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isUndatedPurchase, withdrawalState } from "./withdrawal";
+import { isUndatedPurchase, sameEmail, withdrawalState } from "./withdrawal";
 
 /**
  * "Börja använda kortet nu" (2 kap. 15 § p. 3 distansavtalslagen).
@@ -32,19 +32,34 @@ export function canRequestEarlyStart(b: EarlyStartBookingLike, now: Date = new D
 
 export type EarlyStartResult =
   | { ok: true; requestedAt: string; already: boolean }
-  | { ok: false; error: "notFound" | "notAllowed" | "withdrawn" | "failed" };
+  | { ok: false; error: "notFound" | "notAllowed" | "withdrawn" | "emailMismatch" | "failed" };
 
+/**
+ * Begäran sänker återbetalningen vid en ånger och kan inte tas tillbaka. Därför
+ * räcker inte länken ensam: köparens e-postadress måste stämma, som vid Ångra
+ * köpet. Inloggad köpare (bokningens customer_id) behöver ingen adress.
+ */
 export async function requestEarlyStart(
   admin: SupabaseClient,
-  bookingId: string,
-  now: Date = new Date()
+  input: { bookingId: string; email?: string | null; viewerId?: string | null; now?: Date }
 ): Promise<EarlyStartResult> {
+  const now = input.now ?? new Date();
   const { data: b } = await admin
     .from("bookings")
-    .select("id, status, created_at, amount_paid, is_free, sessions_total, minutes_total, payment_method, pass_early_start_requested_at")
-    .eq("id", bookingId)
+    .select("id, status, created_at, amount_paid, is_free, sessions_total, minutes_total, payment_method, pass_early_start_requested_at, guest_email, customer_id")
+    .eq("id", input.bookingId)
     .maybeSingle();
   if (!b) return { ok: false, error: "notFound" };
+
+  const isOwner = !!input.viewerId && !!b.customer_id && b.customer_id === input.viewerId;
+  if (!isOwner) {
+    let buyerEmail: string | null = b.guest_email ?? null;
+    if (!buyerEmail && b.customer_id) {
+      const { data: prof } = await admin.from("profiles").select("email").eq("id", b.customer_id).maybeSingle();
+      buyerEmail = prof?.email ?? null;
+    }
+    if (!sameEmail(buyerEmail, input.email)) return { ok: false, error: "emailMismatch" };
+  }
   if (b.pass_early_start_requested_at) {
     return { ok: true, requestedAt: b.pass_early_start_requested_at, already: true };
   }

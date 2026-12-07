@@ -11,6 +11,8 @@ export interface EarlyStartLabels {
   cancel: string;
   done: string;
   failed: string;
+  emailLabel: string;
+  emailMismatch: string;
 }
 
 /**
@@ -21,16 +23,20 @@ export default function EarlyStartCard({
   bookingId,
   locale,
   labels,
+  initialEmail,
   requestedAt: initial,
 }: {
   bookingId: string;
   locale: string;
   labels: EarlyStartLabels;
+  /** Köparens adress när den är känd; den måste stämma för att begäran ska gå igenom. */
+  initialEmail: string;
   requestedAt?: string | null;
 }) {
   const [step, setStep] = useState<"idle" | "confirm">("idle");
   const [requestedAt, setRequestedAt] = useState(initial ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState(initialEmail);
   const [isPending, startTransition] = useTransition();
 
   if (requestedAt) {
@@ -54,11 +60,11 @@ export default function EarlyStartCard({
         const res = await fetch("/api/bookings/early-start", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookingId, confirm: true }),
+          body: JSON.stringify({ bookingId, email, confirm: true }),
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) {
-          setError(labels.failed);
+          setError(json.error === "emailMismatch" ? labels.emailMismatch : labels.failed);
           return;
         }
         setRequestedAt(json.requestedAt);
@@ -83,24 +89,37 @@ export default function EarlyStartCard({
           {labels.open}
         </button>
       ) : (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={submit}
-            disabled={isPending}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[var(--usha-gold)] to-[var(--usha-accent)] px-4 py-2 text-xs font-bold text-black transition hover:opacity-90 disabled:opacity-50"
-          >
-            {isPending && <Loader2 size={13} className="animate-spin" />}
-            {labels.confirm}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep("idle")}
-            disabled={isPending}
-            className="rounded-full border border-[var(--usha-border)] px-4 py-2 text-xs font-medium transition hover:border-[var(--usha-gold)]/40 disabled:opacity-50"
-          >
-            {labels.cancel}
-          </button>
+        <div className="mt-4 space-y-3">
+          <label className="block text-xs text-[var(--usha-muted)]">
+            {labels.emailLabel}
+            <input
+              required
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              className="mt-1 w-full rounded-lg border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2 text-sm text-[var(--usha-white)]"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={isPending || !email.includes("@")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[var(--usha-gold)] to-[var(--usha-accent)] px-4 py-2 text-xs font-bold text-black transition hover:opacity-90 disabled:opacity-50"
+            >
+              {isPending && <Loader2 size={13} className="animate-spin" />}
+              {labels.confirm}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep("idle")}
+              disabled={isPending}
+              className="rounded-full border border-[var(--usha-border)] px-4 py-2 text-xs font-medium transition hover:border-[var(--usha-gold)]/40 disabled:opacity-50"
+            >
+              {labels.cancel}
+            </button>
+          </div>
         </div>
       )}
     </div>

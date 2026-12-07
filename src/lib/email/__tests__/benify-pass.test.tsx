@@ -52,7 +52,7 @@ describe("Benify-bekräftelsen (2 kap. 4 §)", () => {
   it("länkar kortet och standardformuläret i HTML", () => {
     const html = renderToStaticMarkup(createElement(BenifyPassEmail, props("sv")));
     expect(html).toContain('href="https://usha.se/angerblankett"');
-    expect(html).toContain(">Konsumentverkets standardformulär för ånger</a>");
+    expect(html).toContain(">standardformuläret för ånger</a>");
     expect(html).toContain('href="https://usha.se/biljett/abc"');
   });
 
