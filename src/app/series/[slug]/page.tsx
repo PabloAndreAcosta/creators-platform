@@ -302,8 +302,8 @@ export default async function SeriesPage(props: Props) {
   const creatorUrl = creator?.slug ? `/${creator.slug}` : `/creators/${series.user_id}`;
 
   // Kommande vs passerade, med samma kvällsgräns som köpet (evening.ts):
-  // en kväll passerar vid midnatt, eller vid sluttiden om den går över
-  // midnatt. Förut jämfördes mot UTC-datumet. Passerade ligger kvar som arkiv;
+  // en kväll passerar kl. 02 natten efter, eller vid sluttiden om den pågår
+  // längre. Förut jämfördes mot UTC-datumet. Passerade ligger kvar som arkiv;
   // den som är inom efterköpsfönstret får knappen "Var du där?".
   const nowForRows = new Date();
   const upcoming = occurrences.filter((o) => !o.event_date || !eveningIsOver(o, nowForRows));

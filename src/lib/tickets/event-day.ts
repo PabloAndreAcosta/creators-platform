@@ -25,10 +25,11 @@ export function stockholmDay(at: Date): string {
  * Marginal efter kvällens slut då dörren fortfarande släpper in på biljetten.
  *
  * Kvällens slut är samma gräns som köpen och självincheckningen använder
- * (eveningPassesAt i evening.ts): midnatt, eller sluttiden om kvällen pågår
- * efter midnatt. Dörren får en timme till för kön vid stängning och för en
- * telefon vars klocka går fel. Tidigare gällde biljetten till kl. 04 natten
- * efter oavsett sluttid (beslut Pablo 2026-11-25: konsekvent med #619).
+ * (eveningPassesAt i evening.ts): kl. 02 natten efter, eller sluttiden om
+ * kvällen pågår längre. Dörren får en timme till för kön vid stängning och
+ * för en telefon vars klocka går fel, alltså normalt till kl. 03. Tidigare
+ * kl. 04 oavsett sluttid (2026-11-25), sedan kl. 01 (midnatt + marginal)
+ * fram till 2026-12-07.
  */
 export const DOOR_MARGIN_MINUTES = 60;
 
@@ -41,7 +42,7 @@ export function doorClosesAt(ev: EveningLike): Date | null {
 /**
  * Gäller en biljett för `eventDate` i dörren vid `at`? Från eventdagens
  * början (Stockholm) till doorClosesAt. Skicka med tiderna: utan sluttid
- * räknas kvällen som slut vid midnatt, och då stänger dörren kl. 01.
+ * passerar kvällen kl. 02, och då stänger dörren kl. 03.
  * Datumlösa poster släpps igenom som förut.
  */
 export function isEventDay(

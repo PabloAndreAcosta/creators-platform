@@ -36,8 +36,8 @@ export type EfterkopLage =
 /**
  * Var befinner sig kvällen?
  *
- * Öppet från att kvällen passerat för vanliga köp (midnatt, eller sluttiden
- * om kvällen går över midnatt) till 24 timmar efter kvällens slut — exakt
+ * Öppet från att kvällen passerat för vanliga köp (kl. 02 natten efter, eller
+ * sluttiden om kvällen pågår längre) till 24 timmar efter kvällens slut — exakt
  * knappens "Var du där?"-läge i evening.ts, aldrig med ett glapp emellan.
  * Datumlösa poster (tjänster) får aldrig efterköp.
  */

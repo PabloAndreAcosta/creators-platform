@@ -3,14 +3,15 @@ import { fakeAdmin } from "./fake-db";
 import { eveningLineName, isWasThere, wasThereGate } from "../was-there";
 
 const LAB = { id: "l1", event_date: "2026-11-26", event_time: "17:00:00", event_end_time: "23:00:00" };
-const AT_0030 = new Date("2026-11-26T23:30:00Z"); // 00:30 svensk tid
+const AT_0030 = new Date("2026-11-26T23:30:00Z"); // 00:30 svensk tid, kvällen gäller ännu
+const AT_0230 = new Date("2026-11-27T01:30:00Z"); // 02:30 svensk tid
 const AT_2200 = new Date("2026-11-26T21:00:00Z"); // 22:00
 
 function gate(over: Partial<Parameters<typeof wasThereGate>[0]> = {}, bookings: Record<string, unknown>[] = []) {
   return wasThereGate({
     admin: fakeAdmin({ tables: { bookings } }) as never,
     listing: LAB,
-    now: AT_0030,
+    now: AT_0230,
     requested: true,
     isPass: false,
     userId: null,
@@ -20,9 +21,10 @@ function gate(over: Partial<Parameters<typeof wasThereGate>[0]> = {}, bookings: 
 }
 
 describe("isWasThere", () => {
-  it("från midnatt till 24 timmar efter kvällens slut", () => {
+  it("från kl. 02 natten efter till 24 timmar efter kvällens slut", () => {
     expect(isWasThere(LAB, AT_2200)).toBe(false);
-    expect(isWasThere(LAB, AT_0030)).toBe(true);
+    expect(isWasThere(LAB, AT_0030)).toBe(false);
+    expect(isWasThere(LAB, AT_0230)).toBe(true);
     expect(isWasThere(LAB, new Date("2026-11-27T21:59:00Z"))).toBe(true); // 22:59 dagen efter
     expect(isWasThere(LAB, new Date("2026-11-27T22:00:00Z"))).toBe(false); // 23:00 dagen efter
   });

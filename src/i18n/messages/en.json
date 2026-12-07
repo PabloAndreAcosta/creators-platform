@@ -2737,7 +2737,7 @@
   },
   "eventErrors": {
     "wasThereClosed": "It is no longer possible to pay for that evening afterwards.",
-    "wasThereNoPass": "After midnight you can only pay for the evening, not for a multi-pass.",
+    "wasThereNoPass": "After 2 a.m. you can only pay for the evening, not for a multi-pass.",
     "wasThereEmail": "Enter your email address.",
     "wasThereAlreadyPaid": "You have already paid for this evening.",
     "notReleased": "Tickets have not been released yet.",

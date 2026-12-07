@@ -40,8 +40,8 @@ function asDate(v: string | Date | null | undefined): Date | null {
 
 /**
  * Har kvällen varit? Samma gräns som getSaleState använder för "past":
- * kvällens slut enligt lib/tickets/evening.ts — sluttiden, men aldrig före
- * 04:00 dagen efter. Då går det att köpa efter midnatt medan kvällen pågår.
+ * eveningPassesAt i lib/tickets/evening.ts — kl. 02 natten efter, eller
+ * sluttiden om kvällen pågår längre. Då går det att köpa efter midnatt.
  * Datumlösa poster (tjänster) har aldrig varit.
  *
  * Exporterad för ytor som inte har hela försäljningsbilden —

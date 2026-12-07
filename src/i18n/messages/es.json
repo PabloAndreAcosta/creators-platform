@@ -2737,7 +2737,7 @@
   },
   "eventErrors": {
     "wasThereClosed": "Ya no es posible pagar esa noche después.",
-    "wasThereNoPass": "Después de medianoche solo se puede pagar la noche, no un bono.",
+    "wasThereNoPass": "Después de las 2 de la madrugada solo se puede pagar la noche, no un bono.",
     "wasThereEmail": "Introduce tu correo electrónico.",
     "wasThereAlreadyPaid": "Ya has pagado esta noche.",
     "notReleased": "Las entradas aún no están disponibles.",

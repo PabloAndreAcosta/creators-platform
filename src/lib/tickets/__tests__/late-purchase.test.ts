@@ -7,9 +7,9 @@ import { sessionLivslangdMinuter } from "../late-checkout";
  * (beslut Pablo 2026-11-25, se evening.ts).
  *
  * Alla tider nedan är UTC. Öppnar när kvällen passerat för vanliga köp
- * (midnatt, eller sluttiden om kvällen går över midnatt) och stänger 24
- * timmar efter kvällens slut. Saknas sluttid räknas 23:59. The Lab torsdag
- * 15 oktober 2026 utan sluttid: passerar 00:00 svensk tid (22:00 UTC) och
+ * (kl. 02 natten efter, eller sluttiden om kvällen pågår längre) och stänger
+ * 24 timmar efter kvällens slut. Saknas sluttid räknas 23:59. The Lab torsdag
+ * 15 oktober 2026 utan sluttid: passerar 02:00 svensk tid (00:00 UTC) och
  * stänger 23:59 den 16:e (21:59 UTC, sommartid UTC+2).
  */
 
@@ -24,9 +24,10 @@ describe("efterkopLage", () => {
     expect(efterkopLage("2026-10-22", new Date("2026-10-16T08:00:00Z")).kind).toBe("inte_aktuellt");
   });
 
-  it("öppnar vid midnatt, när vanliga köp stänger", () => {
-    expect(efterkopLage(KVALL, new Date("2026-10-15T21:59:00Z")).kind).toBe("inte_aktuellt"); // 23:59
-    expect(efterkopLage(KVALL, new Date("2026-10-15T22:00:00Z")).kind).toBe("oppet"); // 00:00
+  it("öppnar kl. 02, när vanliga köp stänger", () => {
+    expect(efterkopLage(KVALL, new Date("2026-10-15T22:30:00Z")).kind).toBe("inte_aktuellt"); // 00:30
+    expect(efterkopLage(KVALL, new Date("2026-10-15T23:59:00Z")).kind).toBe("inte_aktuellt"); // 01:59
+    expect(efterkopLage(KVALL, new Date("2026-10-16T00:00:00Z")).kind).toBe("oppet"); // 02:00
   });
 
   it("är öppet på morgonen efter — Maries fall", () => {
@@ -64,7 +65,8 @@ describe("efterkopLage", () => {
 
   it("hanterar vintertid utan att tappa en timme", () => {
     // 5 november: svensk tid UTC+1, så 23:59 dagen efter är 22:59 UTC.
-    const lage = efterkopLage("2026-11-05", new Date("2026-11-05T23:30:00Z"));
+    // 02:30 svensk tid den 6:e = 01:30 UTC.
+    const lage = efterkopLage("2026-11-05", new Date("2026-11-06T01:30:00Z"));
     expect(lage.kind).toBe("oppet");
     if (lage.kind !== "oppet") return;
     expect(lage.stangerVid.toISOString()).toBe("2026-11-06T22:59:00.000Z");

@@ -14,8 +14,12 @@ describe("swishIntentGate — samma köpgräns som kortkassan", () => {
     expect(swishIntentGate(base, new Date("2026-11-26T22:59:00Z")).ok).toBe(true);
   });
 
-  it("nekar efter midnatt — kvällen har passerat", () => {
-    expect(swishIntentGate(base, new Date("2026-11-26T23:00:00Z"))).toEqual({ ok: false, status: 403, code: "past" });
+  it("släpper igenom efter midnatt fram till kl. 02", () => {
+    expect(swishIntentGate(base, new Date("2026-11-27T00:59:00Z")).ok).toBe(true); // 01:59
+  });
+
+  it("nekar från kl. 02 natten efter — kvällen har passerat", () => {
+    expect(swishIntentGate(base, new Date("2026-11-27T01:00:00Z"))).toEqual({ ok: false, status: 403, code: "past" });
   });
 
   it("nekar en passerad kväll även inom efterköpsfönstret: \"Var du där?\" går bara med kort", () => {
