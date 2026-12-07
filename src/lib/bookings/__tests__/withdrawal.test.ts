@@ -276,3 +276,63 @@ describe("withdrawPurchase", () => {
     });
   });
 });
+
+describe("withdrawPurchase – Benify", () => {
+  beforeEach(() => {
+    for (const f of [refund, receipt, sellerNotice, supportCase, notify]) f.mockReset();
+    receipt.mockResolvedValue(true);
+    sellerNotice.mockResolvedValue(true);
+    supportCase.mockResolvedValue(true);
+    notify.mockResolvedValue(undefined);
+  });
+
+  const benify = { stripe_payment_id: null, payment_method: "benify", external_order_ref: "BEN-123" };
+
+  it("ger refund_method manual, inget Stripe-anrop och notisen Kreditera i Benify till ägaren", async () => {
+    const db = seed(benify);
+    const r = await withdrawPurchase(db.client, { bookingId: ID, name: "Anna", email: "anna@example.se", now: NOW });
+    expect(r).toMatchObject({ ok: true, refundMethod: "manual", refundOre: 65000 });
+    expect(refund).not.toHaveBeenCalled();
+    expect(db.tables.booking_withdrawals[0]).toMatchObject({ refund_method: "manual", refund_amount_ore: 65000 });
+    expect(db.tables.bookings[0].status).toBe("canceled");
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "seller",
+        titleKey: "benifyCreditTitle",
+        bodyKey: "benifyCreditMsg",
+        params: expect.objectContaining({ order: "BEN-123", service: "The Lab 5-kort", date: "2026-11-26" }),
+      })
+    );
+    expect(receipt).toHaveBeenCalledWith(
+      expect.objectContaining({ refundMethod: "manual", paymentMethodLabel: "Benify", benifyOrder: "BEN-123" })
+    );
+    expect(supportCase).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "manual", paymentMethodLabel: "Benify", orderRef: "BEN-123" })
+    );
+  });
+
+  it("ångerfristen räknas från köpdagen i Benify (created_at), inte från utfärdandet", async () => {
+    // Köpt i Benify 10 nov, utfärdat senare: fristen gick ut 24 nov.
+    const db = seed(benify);
+    const r = await withdrawPurchase(db.client, {
+      bookingId: ID,
+      name: "Anna",
+      email: "anna@example.se",
+      now: new Date("2026-11-25T10:00:00Z"),
+    });
+    expect(r).toEqual({ ok: false, error: "expired" });
+  });
+
+  it("begärt att börja direkt: avdrag för använda kvällar, resten krediteras", async () => {
+    const db = seed({ ...benify, sessions_redeemed: 1, pass_early_start_requested_at: "2026-11-11T10:00:00Z" });
+    const r = await withdrawPurchase(db.client, { bookingId: ID, name: "Anna", email: "anna@example.se", now: NOW });
+    expect(r).toMatchObject({ ok: true, refundMethod: "manual", refundOre: 52000 });
+    expect(refund).not.toHaveBeenCalled();
+  });
+
+  it("utan begäran dras ingenting av, även om kvällar använts", async () => {
+    const db = seed({ ...benify, sessions_redeemed: 3 });
+    const r = await withdrawPurchase(db.client, { bookingId: ID, name: "Anna", email: "anna@example.se", now: NOW });
+    expect(r).toMatchObject({ ok: true, refundOre: 65000 });
+  });
+});

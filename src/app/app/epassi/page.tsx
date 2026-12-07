@@ -81,6 +81,9 @@ export default async function EpassiPage() {
         <h1 className="text-xl font-bold">{t("title")}</h1>
       </div>
       <p className="mb-6 text-sm leading-relaxed text-[var(--usha-muted)]">{t("intro")}</p>
+      <a href="/app/benify" className="mb-6 -mt-3 block text-sm text-[var(--usha-gold)] hover:underline">
+        {t("benifyLink")}
+      </a>
 
       <h2 className="mb-3 text-sm font-semibold">{t("pendingHeading", { n: (pending ?? []).length })}</h2>
       {(pending ?? []).length === 0 ? (

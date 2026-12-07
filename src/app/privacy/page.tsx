@@ -75,6 +75,7 @@ export default async function PrivacyPage() {
           <section>
             <h2 className={h2}>{t("s5Title")}</h2>
             <p>{t("s5Body")}</p>
+            <p className="mt-2">{t("s5BenefitsBody")}</p>
           </section>
           <section>
             <h2 className={h2}>{t("s6Title")}</h2>

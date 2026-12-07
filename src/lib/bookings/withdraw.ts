@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { refundBookingCharge } from "@/lib/tickets/refund";
 import { voidRewardsForBooking } from "@/lib/affiliate/rewards";
 import { createNotification } from "@/lib/notifications/create";
+import { formatSek } from "@/lib/email/i18n";
 import {
   refundDueAt,
   refundMethodFor,
@@ -40,12 +41,18 @@ export type WithdrawResult =
 const BOOKING_COLUMNS =
   "id, status, created_at, amount_paid, is_free, sessions_total, sessions_redeemed, minutes_total, minutes_redeemed, pass_early_start_requested_at, stripe_payment_id, payment_method, guest_email, guest_name, customer_id, creator_id, listing_id, booking_type, guest_count, ticket_type_id";
 
+async function loadBenifyOrder(admin: SupabaseClient, bookingId: string): Promise<string | null> {
+  const { data } = await admin.from("bookings").select("external_order_ref").eq("id", bookingId).maybeSingle();
+  return (data?.external_order_ref as string | null | undefined) ?? null;
+}
+
 export function bookingCode(id: string): string {
   return `USH-${id.slice(0, 8).toUpperCase()}`;
 }
 
 function paymentLabel(method: string | null): string {
   if (method === "epassi") return "Epassi";
+  if (method === "benify") return "Benify";
   if (method === "swish") return "Swish";
   return "Swish";
 }
@@ -206,6 +213,10 @@ export async function withdrawPurchase(
   const serviceName = listing?.title || "Usha";
   const code = bookingCode(booking.id);
   const effectiveMethod: RefundMethod = method === "none" ? "none" : refund ? "stripe" : "manual";
+  // Benify: pengarna går tillbaka genom att ordern krediteras i Benify, aldrig
+  // via Stripe. Ordernumret läses bara för Benify-kort, så att kolumnen inte
+  // behövs för övriga köp.
+  const benifyOrder = booking.payment_method === "benify" ? await loadBenifyOrder(admin, booking.id) : null;
   const mail = {
     serviceName,
     bookingCode: code,
@@ -214,6 +225,7 @@ export async function withdrawPurchase(
     refundMethod: effectiveMethod,
     paymentMethodLabel: booking.stripe_payment_id ? "Stripe" : paymentLabel(booking.payment_method),
     refundDueAt: due,
+    benifyOrder,
   };
 
   const receiptSent = await sendWithdrawalReceipt({
@@ -234,14 +246,31 @@ export async function withdrawPurchase(
       buyerName: name,
     });
   }
-  await createNotification({
-    userId: booking.creator_id,
-    type: "booking_canceled",
-    titleKey: "withdrawalTitle",
-    bodyKey: "withdrawalMsg",
-    params: { service: serviceName, buyer: name },
-    link: "/dashboard/bookings",
-  }).catch((err) => console.error("Säljarens notis om ånger misslyckades:", err));
+  const benifyCredit = booking.payment_method === "benify" && effectiveMethod === "manual";
+  await createNotification(
+    benifyCredit
+      ? {
+          userId: booking.creator_id,
+          type: "booking_canceled",
+          titleKey: "benifyCreditTitle",
+          bodyKey: "benifyCreditMsg",
+          params: {
+            order: benifyOrder || code,
+            amount: formatSek(refundOre / 100),
+            service: serviceName,
+            date: due.toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }),
+          },
+          link: "/app/benify",
+        }
+      : {
+          userId: booking.creator_id,
+          type: "booking_canceled",
+          titleKey: "withdrawalTitle",
+          bodyKey: "withdrawalMsg",
+          params: { service: serviceName, buyer: name },
+          link: "/dashboard/bookings",
+        }
+  ).catch((err) => console.error("Säljarens notis om ånger misslyckades:", err));
 
   if (!refund && method !== "none") {
     await sendWithdrawalSupportCase({
@@ -255,6 +284,7 @@ export async function withdrawPurchase(
       refundDueAt: due,
       reason: method === "manual" ? "manual" : "stripeFailed",
       error: refundError,
+      orderRef: benifyOrder,
     });
   }
 

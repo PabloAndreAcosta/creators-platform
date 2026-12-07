@@ -35,6 +35,8 @@ export interface WithdrawalMailProps {
   /** Swish, Epassi … när refundMethod är manual. */
   paymentMethodLabel?: string | null;
   refundDueAt: Date;
+  /** Ordernumret i Benify: pengarna går då tillbaka genom kreditering där. */
+  benifyOrder?: string | null;
   t: Translate;
   locale: Locale;
 }
@@ -135,6 +137,8 @@ export function WithdrawalReceipt(p: WithdrawalMailProps) {
           ? t("withdrawalRefundNone")
           : p.refundMethod === "stripe"
           ? t("withdrawalRefundStripe")
+          : p.paymentMethodLabel === "Benify"
+          ? t("withdrawalRefundBenify", { date: formatEmailDate(p.refundDueAt, locale, DAY_FORMAT) })
           : t("withdrawalRefundManual", {
               method: p.paymentMethodLabel || "Swish",
               date: formatEmailDate(p.refundDueAt, locale, DAY_FORMAT),
@@ -159,6 +163,11 @@ export function WithdrawalSellerNotice(p: WithdrawalMailProps & { buyerName: str
           ? t("withdrawalRefundNone")
           : p.refundMethod === "stripe"
           ? t("withdrawalSellerRefundStripe")
+          : p.paymentMethodLabel === "Benify"
+          ? t("withdrawalSellerRefundBenify", {
+              order: p.benifyOrder || p.bookingCode,
+              date: formatEmailDate(p.refundDueAt, locale, DAY_FORMAT),
+            })
           : t("withdrawalSellerRefundManual", {
               method: p.paymentMethodLabel || "Swish",
               date: formatEmailDate(p.refundDueAt, locale, DAY_FORMAT),

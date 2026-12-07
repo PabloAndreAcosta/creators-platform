@@ -86,11 +86,15 @@ export async function sendWithdrawalSupportCase(p: {
   refundDueAt: Date;
   reason: "manual" | "stripeFailed";
   error?: string | null;
+  /** Ordernumret i Benify, när köpet ska krediteras där. */
+  orderRef?: string | null;
 }): Promise<boolean> {
   const due = p.refundDueAt.toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
   const lines = [
     p.reason === "manual"
-      ? `Ett köp betalt med ${p.paymentMethodLabel} har ångrats. Betala tillbaka för hand.`
+      ? p.orderRef
+        ? `Ett köp betalt med ${p.paymentMethodLabel} har ångrats. Kreditera order ${p.orderRef} i ${p.paymentMethodLabel}.`
+        : `Ett köp betalt med ${p.paymentMethodLabel} har ångrats. Betala tillbaka för hand.`
       : `Ett köp har ångrats men Stripe-återbetalningen misslyckades. Betala tillbaka för hand eller försök igen.`,
     `Belopp: ${formatSek(p.refundOre / 100)} kr`,
     `Senast: ${due} (14 § distansavtalslagen)`,

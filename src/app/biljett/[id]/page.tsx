@@ -24,6 +24,8 @@ import { LiveTicket } from "@/components/tickets/live-ticket";
 import { SelfCheckinButton } from "@/components/tickets/self-checkin-button";
 import WithdrawalCard from "./withdrawal-card";
 import { withdrawalState } from "@/lib/bookings/withdrawal";
+import EarlyStartCard from "./early-start-card";
+import { EARLY_START_METHODS, canRequestEarlyStart } from "@/lib/bookings/early-start";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +63,7 @@ export default async function GuestTicketPage({
   const admin = createAdminClient();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, status, scheduled_at, guest_name, guest_email, customer_id, creator_id, listing_id, checked_in_at, ticket_type_name, ticket_type_id, guest_count, sessions_total, sessions_redeemed, pass_expires_at, payment_method, amount_paid, refunded_at, created_at, minutes_total, is_free")
+    .select("id, status, scheduled_at, guest_name, guest_email, customer_id, creator_id, listing_id, checked_in_at, ticket_type_name, ticket_type_id, guest_count, sessions_total, sessions_redeemed, pass_expires_at, payment_method, amount_paid, refunded_at, created_at, minutes_total, is_free, pass_early_start_requested_at")
     .eq("id", id)
     .maybeSingle();
   if (!booking) notFound();
@@ -185,7 +187,8 @@ export default async function GuestTicketPage({
     doneTitle: tW("doneTitle"),
     doneBody: tW("doneBody", { when: "{when}" }),
     refundStripe: tW("refundStripe"),
-    refundManual: tW("refundManual"),
+    // Benify-kort krediteras i Benify, inte av Usha direkt.
+    refundManual: booking.payment_method === "benify" ? tW("refundBenify") : tW("refundManual"),
     refundNone: tW("refundNone"),
     policyLink: tW("policyLink"),
     errors: {
@@ -197,6 +200,22 @@ export default async function GuestTicketPage({
       rateLimited: tW("errors.rateLimited"),
       failed: tW("errors.failed"),
     },
+  };
+
+  // "Börja använda kortet nu" för kort köpta via en förmånsportal (2 kap.
+  // 15 § p. 3). Knappen syns inom ångerfristen; en gjord begäran står kvar.
+  const isBenefitCard = (EARLY_START_METHODS as readonly string[]).includes(booking.payment_method ?? "");
+  const showEarlyStart =
+    !withdrawn && isBenefitCard && (canRequestEarlyStart(booking) || !!booking.pass_early_start_requested_at);
+  const tE = await getTranslations("ticketPage.earlyStart");
+  const earlyStartLabels = {
+    title: tE("title"),
+    lead: tE("lead"),
+    open: tE("open"),
+    confirm: tE("confirm"),
+    cancel: tE("cancel"),
+    done: tE("done", { when: "{when}" }),
+    failed: tE("failed"),
   };
 
   // "Följ oss" efter köpet. Gästen (utan konto) får en fråga med aktivt ja;
@@ -540,6 +559,15 @@ export default async function GuestTicketPage({
             <p className="text-center text-xs text-[var(--usha-muted)]">
               {t("showAtEntrance")}
             </p>
+          )}
+
+          {showEarlyStart && !canceled && (
+            <EarlyStartCard
+              bookingId={booking.id}
+              locale={locale}
+              labels={earlyStartLabels}
+              requestedAt={booking.pass_early_start_requested_at}
+            />
           )}
 
           {withdrawn ? (

@@ -69,6 +69,14 @@ export default async function TermsPage() {
                   .
                 </p>
               )}
+              {/* Konsumentverkets standardformulär (2 kap. 2 a § distansavtalslagen). */}
+              {i === 4 && (
+                <p className="mt-2">
+                  <Link href="/angerblankett" className="text-[var(--usha-gold)] hover:underline">
+                    {t("withdrawalFormLink")}
+                  </Link>
+                </p>
+              )}
             </section>
           ))}
 
