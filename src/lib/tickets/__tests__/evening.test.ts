@@ -37,20 +37,21 @@ describe("eventEndsAt — kvällens slut", () => {
   });
 });
 
-describe("eveningPassesAt / eveningIsOver — vanliga köp, som förut", () => {
-  it("passerar vid midnatt för en kväll som slutar före midnatt", () => {
-    expect(eveningPassesAt(LAB)?.toISOString()).toBe("2026-11-26T23:00:00.000Z");
-    expect(eveningIsOver(LAB, u("2026-11-26T22:59:00Z"))).toBe(false); // 23:59
-    expect(eveningIsOver(LAB, u("2026-11-26T23:00:00Z"))).toBe(true); // 00:00
+describe("eveningPassesAt / eveningIsOver — vanliga köp", () => {
+  it("passerar kl. 02 natten efter för en kväll som slutar före 02", () => {
+    expect(eveningPassesAt(LAB)?.toISOString()).toBe("2026-11-27T01:00:00.000Z");
+    expect(eveningIsOver(LAB, u("2026-11-26T23:30:00Z"))).toBe(false); // 00:30
+    expect(eveningIsOver(LAB, u("2026-11-27T00:59:00Z"))).toBe(false); // 01:59
+    expect(eveningIsOver(LAB, u("2026-11-27T01:00:00Z"))).toBe(true); // 02:00
   });
   it("passerar vid sluttiden när kvällen pågår efter midnatt", () => {
     expect(eveningIsOver(NIGHT, u("2026-11-27T00:59:00Z"))).toBe(false); // 01:59
     expect(eveningIsOver(NIGHT, u("2026-11-27T01:00:00Z"))).toBe(true); // 02:00
   });
-  it("sommartid: midnatt svensk tid är 22:00 UTC", () => {
+  it("sommartid: kl. 02 svensk tid är 00:00 UTC", () => {
     const oct = { event_date: "2026-10-15", event_time: "17:00" };
-    expect(eveningIsOver(oct, u("2026-10-15T21:59:00Z"))).toBe(false);
-    expect(eveningIsOver(oct, u("2026-10-15T22:00:00Z"))).toBe(true);
+    expect(eveningIsOver(oct, u("2026-10-15T23:59:00Z"))).toBe(false);
+    expect(eveningIsOver(oct, u("2026-10-16T00:00:00Z"))).toBe(true);
   });
   it("passerar aldrig utan datum", () => {
     expect(eveningIsOver({}, u("2030-01-01T00:00:00Z"))).toBe(false);
@@ -77,12 +78,13 @@ describe("checkinButtonMode", () => {
   it("före start − 30 min: before", () => {
     expect(checkinButtonMode(u("2026-11-26T15:29:00Z"), LAB)).toBe("before");
   });
-  it("från start − 30 min till midnatt: Checka in", () => {
+  it("från start − 30 min till kl. 02: Checka in", () => {
     expect(checkinButtonMode(u("2026-11-26T15:30:00Z"), LAB)).toBe("checkin");
     expect(checkinButtonMode(u("2026-11-26T22:59:00Z"), LAB)).toBe("checkin"); // 23:59, efter sluttiden
+    expect(checkinButtonMode(u("2026-11-27T00:59:00Z"), LAB)).toBe("checkin"); // 01:59
   });
-  it("från midnatt och 24 timmar efter sluttiden: Var du där?", () => {
-    expect(checkinButtonMode(u("2026-11-26T23:00:00Z"), LAB)).toBe("wasThere"); // 00:00
+  it("från kl. 02 till 24 timmar efter sluttiden: Var du där?", () => {
+    expect(checkinButtonMode(u("2026-11-27T01:00:00Z"), LAB)).toBe("wasThere"); // 02:00
     expect(checkinButtonMode(u("2026-11-27T21:59:00Z"), LAB)).toBe("wasThere"); // 22:59 dagen efter
   });
   it("stänger exakt 24 timmar efter sluttiden", () => {
@@ -107,7 +109,8 @@ describe("selfCheckinWindow", () => {
   it("följer knappen: öppet bara i Checka in-läget", () => {
     expect(selfCheckinWindow(LAB, u("2026-11-26T15:29:00Z")).state).toBe("before");
     expect(selfCheckinWindow(LAB, u("2026-11-26T15:30:00Z")).state).toBe("open");
-    expect(selfCheckinWindow(LAB, u("2026-11-26T23:00:00Z")).state).toBe("closed");
+    expect(selfCheckinWindow(LAB, u("2026-11-27T00:59:00Z")).state).toBe("open"); // 01:59
+    expect(selfCheckinWindow(LAB, u("2026-11-27T01:00:00Z")).state).toBe("closed"); // 02:00
   });
   it("säger när den öppnar", () => {
     const w = selfCheckinWindow(LAB, u("2026-11-26T12:00:00Z"));
@@ -133,8 +136,14 @@ describe("köp och efterköp med två kvällar tätt", () => {
     expect(pickWasThereOccurrence(all, now)?.id).toBe("y");
   });
 
-  it("strax efter midnatt: samma sak", () => {
+  it("strax efter midnatt: köp och Checka in gäller fortfarande kvällen", () => {
     const now = u("2026-11-26T23:05:00Z"); // 00:05
+    expect(pickRegularOccurrence(all, now)?.id).toBe("y");
+    expect(pickWasThereOccurrence(all, now)).toBeNull();
+  });
+
+  it("strax efter kl. 02: köp → nästa kväll, Var du där? → den passerade", () => {
+    const now = u("2026-11-27T01:05:00Z"); // 02:05
     expect(pickRegularOccurrence(all, now)?.id).toBe("t");
     expect(pickWasThereOccurrence(all, now)?.id).toBe("y");
   });
@@ -146,7 +155,7 @@ describe("köp och efterköp med två kvällar tätt", () => {
   });
 
   it("ett dygn senare har efterköpet flyttat till kvällen som just passerat", () => {
-    const now = u("2026-11-27T23:30:00Z"); // 00:30 den 28:e
+    const now = u("2026-11-28T01:30:00Z"); // 02:30 den 28:e
     expect(pickWasThereOccurrence(all, now)?.id).toBe("t");
     expect(pickRegularOccurrence(all, now)?.id).toBe("n");
   });

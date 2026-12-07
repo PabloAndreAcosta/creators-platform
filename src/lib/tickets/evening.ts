@@ -7,8 +7,10 @@
  * Beslut Pablo 2026-11-25:
  *  - Kvällens slut = sluttiden (event_end_time; över midnatt om den ligger
  *    före starttiden). Saknas sluttid räknas 23:59 på eventdagen.
- *  - "Checka in" från start − 30 min till midnatt — eller till sluttiden om
- *    kvällen pågår efter midnatt.
+ *  - "Checka in" från start − 30 min till kl. 02 natten efter — eller till
+ *    sluttiden om kvällen pågår längre än så. Ändrat från midnatt 2026-12-07
+ *    (Pablo): gäster som glömt betala i dörren betalar när de går, och då ska
+ *    dörrens QR-kod och vanliga köp fortfarande gälla samma kväll.
  *  - Därefter är kvällen PASSERAD för allt utom efterköpet: vanliga köp går
  *    till nästa kväll, väntelistan och sale-state fungerar som förut.
  *  - "Var du där?" (efterköp) från samma ögonblick och i 24 timmar efter
@@ -16,6 +18,9 @@
  */
 
 import { stockholmLocalToUtcISO } from "@/lib/time";
+
+/** Klockslaget natten efter eventdagen då kvällen räknas som passerad. */
+export const EVENING_PASSES_AT_NEXT_DAY = "02:00";
 
 /** Så här långt före starttiden öppnar självincheckningen. */
 export const SELF_CHECKIN_LEAD_MINUTES = 30;
@@ -69,15 +74,15 @@ export function eventEndsAt(ev: EveningLike): Date | null {
 
 /**
  * När kvällen räknas som passerad för vanliga köp, och "Checka in" blir
- * "Var du där?": midnatt efter eventdatumet, eller sluttiden om kvällen
- * pågår efter midnatt.
+ * "Var du där?": kl. 02 natten efter eventdatumet, eller sluttiden om
+ * kvällen pågår längre än så.
  */
 export function eveningPassesAt(ev: EveningLike): Date | null {
   if (!ev.event_date) return null;
-  const midnight = at(addDays(ev.event_date, 1), "00:00");
+  const cutoff = at(addDays(ev.event_date, 1), EVENING_PASSES_AT_NEXT_DAY);
   const end = eventEndsAt(ev);
-  if (!midnight || !end) return null;
-  return end > midnight ? end : midnight;
+  if (!cutoff || !end) return null;
+  return end > cutoff ? end : cutoff;
 }
 
 /** När "Var du där?" stänger: 24 timmar efter kvällens slut. */

@@ -112,9 +112,12 @@ describe("getSaleState — passerade event", () => {
     expect(r.buyable).toBe(true);
   });
 
-  it("stänger vid midnatt svensk tid, inte vid UTC-midnatt", () => {
-    // 22:30 UTC 8 juni = 00:30 svensk tid 9 juni → passerat.
-    const r = getSaleState({ price: 333, event_date: "2026-06-08" }, at("2026-06-08T22:30:00Z"));
+  it("stänger kl. 02 natten efter svensk tid, inte vid UTC-midnatt", () => {
+    // 22:30 UTC 8 juni = 00:30 svensk tid 9 juni → fortfarande köpbart.
+    expect(getSaleState({ price: 333, event_date: "2026-06-08" }, at("2026-06-08T22:30:00Z")).state).toBe("on_sale");
+    // 23:59 UTC = 01:59 svensk tid → köpbart; 00:00 UTC 9 juni = 02:00 → passerat.
+    expect(getSaleState({ price: 333, event_date: "2026-06-08" }, at("2026-06-08T23:59:00Z")).state).toBe("on_sale");
+    const r = getSaleState({ price: 333, event_date: "2026-06-08" }, at("2026-06-09T00:00:00Z"));
     expect(r.state).toBe("past");
   });
 
@@ -142,9 +145,11 @@ describe("isPastEvent", () => {
     expect(isPastEvent("2026-10-15", new Date("2026-10-15T21:30:00Z"))).toBe(false);
   });
 
-  it("är sann efter midnatt svensk tid", () => {
-    // 00:30 den 16:e svensk tid = 22:30 UTC den 15:e (CEST, UTC+2).
-    expect(isPastEvent("2026-10-15", new Date("2026-10-15T22:30:00Z"))).toBe(true);
+  it("är sann från kl. 02 natten efter, svensk tid", () => {
+    // 00:30 den 16:e svensk tid = 22:30 UTC den 15:e (CEST, UTC+2): inte än.
+    expect(isPastEvent("2026-10-15", new Date("2026-10-15T22:30:00Z"))).toBe(false);
+    // 02:00 den 16:e svensk tid = 00:00 UTC den 16:e.
+    expect(isPastEvent("2026-10-15", new Date("2026-10-16T00:00:00Z"))).toBe(true);
   });
 
   it("är falsk för datumlösa poster, till exempel tjänster", () => {
@@ -166,8 +171,8 @@ describe("isPastEvent", () => {
 
 /**
  * Kvällsgränsen bor i lib/tickets/evening.ts (beslut Pablo 2026-11-25).
- * Vanliga köp fungerar som förut — midnatt — utom för kvällar som pågår efter
- * midnatt, där sluttiden gäller. Den passerade kvällen säljs bara via
+ * Vanliga köp gäller till kl. 02 natten efter (Pablo 2026-12-07, tidigare
+ * midnatt), utom för kvällar som pågår längre än så, där sluttiden gäller. Den passerade kvällen säljs bara via
  * efterköpet ("Var du där?"), aldrig via sale-state.
  */
 describe("getSaleState — kvällar över midnatt", () => {
@@ -178,14 +183,15 @@ describe("getSaleState — kvällar över midnatt", () => {
   it("passerar vid sluttiden", () => {
     expect(getSaleState(night, at("2026-06-09T00:00:00Z")).state).toBe("past"); // 02:00
   });
-  it("en sluttid före midnatt stänger inte köpet tidigare än förut", () => {
+  it("en sluttid före 02 stänger inte köpet före kl. 02", () => {
     const lab = { price: 333, event_date: "2026-06-08", event_time: "17:00", event_end_time: "22:00" };
     expect(getSaleState(lab, at("2026-06-08T21:30:00Z")).state).toBe("on_sale"); // 23:30
-    expect(getSaleState(lab, at("2026-06-08T22:00:00Z")).state).toBe("past"); // 00:00
+    expect(getSaleState(lab, at("2026-06-08T23:59:00Z")).state).toBe("on_sale"); // 01:59
+    expect(getSaleState(lab, at("2026-06-09T00:00:00Z")).state).toBe("past"); // 02:00
   });
   it("isPastEvent tar hänsyn till sluttiden när den skickas med", () => {
-    const now = new Date("2026-06-08T23:30:00Z");
+    const now = new Date("2026-06-09T00:30:00Z"); // 02:30
     expect(isPastEvent("2026-06-08", now)).toBe(true);
-    expect(isPastEvent("2026-06-08", now, { event_time: "22:00", event_end_time: "02:00" })).toBe(false);
+    expect(isPastEvent("2026-06-08", now, { event_time: "22:00", event_end_time: "03:00" })).toBe(false);
   });
 });

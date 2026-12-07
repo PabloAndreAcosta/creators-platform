@@ -317,8 +317,8 @@ export default async function GuestTicketPage({
   } else {
     liveAt = booking.checked_in_at;
   }
-  // "Checka in" och den levande biljetten gäller till midnatt, eller till
-  // sluttiden om kvällen pågår efter midnatt (checkinButtonMode). Därefter är
+  // "Checka in" och den levande biljetten gäller till kl. 02 natten efter,
+  // eller till sluttiden om kvällen pågår längre (checkinButtonMode). Därefter är
   // kvällen passerad; biljetten har redan betalats, så "Var du där?" hör inte
   // hemma här utan på kvällens eventsida.
   const eveningLive = checkinWindow.state === "open";

@@ -70,7 +70,7 @@ export function Kiosk({ id, ticketTypeId, s, counts }: { id: string; ticketTypeI
   const [loadError, setLoadError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   // Efterköpsfönstret avgörs på servern (entry-rutten); QR:n får då flaggan
-  // precis som på entrésidan, annars stängs köpet vid midnatt.
+  // precis som på entrésidan, annars stängs köpet kl. 02 natten efter.
   const [efterkop, setEfterkop] = useState(false);
   const [phase, setPhase] = useState<"start" | "running">("start");
   const [cameraStarting, setCameraStarting] = useState(false);

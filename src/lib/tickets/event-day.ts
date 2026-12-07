@@ -1,4 +1,5 @@
-import { eveningPassesAt, type EveningLike } from "./evening";
+import { eventEndsAt, type EveningLike } from "./evening";
+import { stockholmLocalToUtcISO } from "@/lib/time";
 
 /**
  * Gäller biljetten i dörren just nu, räknat i Stockholm?
@@ -22,26 +23,38 @@ export function stockholmDay(at: Date): string {
 }
 
 /**
- * Marginal efter kvällens slut då dörren fortfarande släpper in på biljetten.
+ * Marginal efter dörrens bas (midnatt, eller sluttiden om kvällen pågår efter
+ * midnatt) då dörren fortfarande släpper in på biljetten: normalt till kl. 01.
  *
- * Kvällens slut är samma gräns som köpen och självincheckningen använder
- * (eveningPassesAt i evening.ts): midnatt, eller sluttiden om kvällen pågår
- * efter midnatt. Dörren får en timme till för kön vid stängning och för en
- * telefon vars klocka går fel. Tidigare gällde biljetten till kl. 04 natten
- * efter oavsett sluttid (beslut Pablo 2026-11-25: konsekvent med #619).
+ * Dörren följer INTE köpspärren (eveningPassesAt, kl. 02). Beslut Pablo
+ * 2026-12-07: "dörren stänger som vanligt, det är bara spärren som ska stänga
+ * 02" – köp och betalning gäller kvällen till kl. 02 för den som betalar när
+ * den går, men skannern i dörren är oförändrad.
  */
 export const DOOR_MARGIN_MINUTES = 60;
 
+/** Midnatt natten efter eventdagen, svensk tid. */
+function midnightAfter(day: string): Date | null {
+  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  const iso = stockholmLocalToUtcISO(`${next}T00:00`);
+  return iso ? new Date(iso) : null;
+}
+
 /** När dörren slutar släppa in på kvällens biljetter. Null utan datum. */
 export function doorClosesAt(ev: EveningLike): Date | null {
-  const passes = eveningPassesAt(ev);
-  return passes ? new Date(passes.getTime() + DOOR_MARGIN_MINUTES * 60_000) : null;
+  if (!ev.event_date) return null;
+  const midnight = midnightAfter(ev.event_date);
+  const end = eventEndsAt(ev);
+  if (!midnight || !end) return null;
+  const base = end > midnight ? end : midnight;
+  return new Date(base.getTime() + DOOR_MARGIN_MINUTES * 60_000);
 }
 
 /**
  * Gäller en biljett för `eventDate` i dörren vid `at`? Från eventdagens
  * början (Stockholm) till doorClosesAt. Skicka med tiderna: utan sluttid
- * räknas kvällen som slut vid midnatt, och då stänger dörren kl. 01.
+ * stänger dörren kl. 01 (midnatt + marginal).
  * Datumlösa poster släpps igenom som förut.
  */
 export function isEventDay(

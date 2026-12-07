@@ -2737,7 +2737,7 @@
   },
   "eventErrors": {
     "wasThereClosed": "Det går inte längre att betala för den kvällen i efterhand.",
-    "wasThereNoPass": "Efter midnatt går det bara att betala för kvällen, inte för klippkort.",
+    "wasThereNoPass": "Efter kl. 02 går det bara att betala för kvällen, inte för klippkort.",
     "wasThereEmail": "Ange din e-postadress.",
     "wasThereAlreadyPaid": "Du har redan betalat för den här kvällen.",
     "notReleased": "Biljetterna har inte släppts än.",
