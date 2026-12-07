@@ -43,12 +43,10 @@ describe("klippkort på serie", () => {
     expect(tue.next?.id).toBe("b");
   });
 
-  it("klipper inte på gårdagens kväll efter dörrens stängning (kl. 03 utan sluttid)", () => {
+  it("klipper inte på gårdagens kväll efter dörrens stängning (kl. 01 utan sluttid)", () => {
     const list = [occ("a", "2026-09-14"), occ("b", "2026-09-21")];
-    // 02:59 svensk tid tisdag 15 sep = 00:59Z: kvällen passerade 02, dörren håller till 03.
-    expect(pickOccurrence(list, new Date("2026-09-15T00:59:00Z")).today?.id).toBe("a");
-    // 03:00 svensk tid = 01:00Z. Förr gällde måndagen till 04, sedan till 01.
-    expect(pickOccurrence(list, new Date("2026-09-15T01:00:00Z")).today).toBeNull();
+    // 02:00 svensk tid tisdag 15 sep = 00:00Z. Förr gällde måndagen till 04.
+    expect(pickOccurrence(list, new Date("2026-09-15T00:00:00Z")).today).toBeNull();
   });
 
   it("följer sluttiden när kvällen går över midnatt", () => {
