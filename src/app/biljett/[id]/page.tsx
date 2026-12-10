@@ -51,13 +51,17 @@ export default async function GuestTicketPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ checkin?: string | string[] }>;
+  searchParams?: Promise<{ checkin?: string | string[]; betala?: string | string[] }>;
 }) {
   const { id } = await params;
   // ?checkin=1: gästen kom från påminnelsen ("Checka in nu"). Sidan checkar
   // ALDRIG in av att öppnas — förhandsvisningar i mejlklienter öppnar länkar.
   // Den lyfter bara fram knappen, eller säger varför den inte finns.
-  const fromReminder = (await searchParams)?.checkin === "1";
+  const sp = await searchParams;
+  const fromReminder = sp?.checkin === "1";
+  // ?betala=1: eventsidan på en dator har redan startat Swish-betalningen.
+  // Visa QR-koden direkt i stället för en Betala-knapp till.
+  const autoPay = sp?.betala === "1";
   if (!isUUID(id)) notFound();
 
   const t = await getTranslations("ticketPage");
@@ -460,6 +464,7 @@ export default async function GuestTicketPage({
               {swishCommerce ? (
                 <SwishCommercePay
                   bookingId={booking.id}
+                  autoStart={autoPay}
                   labels={{
                     pay: t("swishCommercePay", { amount: swishAmountSek }),
                     starting: t("swishCommerceStarting"),
@@ -499,7 +504,8 @@ export default async function GuestTicketPage({
               )}
               <div className="space-y-1.5 border-t border-[var(--usha-border)] pt-3 text-xs leading-relaxed text-[var(--usha-muted)]">
                 <p>{swishCommerce ? t("swishCommerceThen", { email: booking.guest_email ?? "" }) : t("swishThen", { email: booking.guest_email ?? "" })}</p>
-                <p>{t("swishAtDoor")}</p>
+                {/* Kvittot i dörren gäller Swish Företag. Med Swish Handel bekräftas betalningen direkt. */}
+                {!swishCommerce && <p>{t("swishAtDoor")}</p>}
               </div>
             </div>
           ) : canceled ? (

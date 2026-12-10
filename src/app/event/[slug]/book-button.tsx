@@ -11,6 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { openCheckout } from "@/lib/native-oauth";
 import { passExpiryFrom } from "@/lib/passes/series-pass";
+import { isMobileUA, loadSwishContact, saveSwishContact, swishNextStep } from "@/lib/swish/handoff";
 
 interface TicketType {
   id: string;
@@ -67,6 +68,11 @@ interface Props {
   /** Inloggad köpares adress, så Swish-steget slipper fråga igen. */
   buyerEmail?: string | null;
   /**
+   * Swish Handel påslaget (SWISH_COMMERCE_ENABLED): "Fortsätt till Swish"
+   * skapar bokningen OCH öppnar Swish-appen i samma tryck. Av = Swish Företag.
+   */
+  swishCommerce?: boolean;
+  /**
    * Prisrubriken ovanför väljaren. Den renderades tidigare av sidan, på
    * servern, och kunde därför bara visa grundpriset — valde man Workshop för
    * 100 kr stod det fortfarande 50 kr i stort format medan köpknappen sa 100.
@@ -91,7 +97,7 @@ function soldOut(tt: TicketType) {
   return tt.capacity != null && tt.tickets_sold >= tt.capacity;
 }
 
-export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], passes = [], header, preselectTicketTypeId, preselectPassId, creditOre = 0, swish = null, openSwish = false, buyerEmail = null }: Props) {
+export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], passes = [], header, preselectTicketTypeId, preselectPassId, creditOre = 0, swish = null, openSwish = false, buyerEmail = null, swishCommerce = false }: Props) {
   const { toast } = useToast();
   const t = useTranslations("eventPage");
   const pathname = usePathname();
@@ -112,6 +118,28 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
   const [swishEmail, setSwishEmail] = useState(buyerEmail ?? "");
   const [swishName, setSwishName] = useState("");
   const [swishLoading, setSwishLoading] = useState(false);
+  // Swish-appen öppnad från den här sidan: länkarna som reserv om inget hände.
+  const [swishHandoff, setSwishHandoff] = useState<{ appUrl: string; ticketUrl: string } | null>(null);
+  // Förra köpets adress och namn, bara i den här webbläsaren (localStorage).
+  useEffect(() => {
+    const saved = loadSwishContact();
+    if (!buyerEmail && saved.email) setSwishEmail((cur) => cur || saved.email);
+    if (saved.name) setSwishName((cur) => cur || saved.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Tillbaka från Swish-appen till den här fliken: gå till biljettsidan, som
+  // frågar efter betalningen. (Swish öppnar oftast biljettsidan själv via
+  // callbackurl; då är det här bara en reserv.)
+  useEffect(() => {
+    if (!swishHandoff) return;
+    let wasHidden = false;
+    const onVis = () => {
+      if (document.visibilityState === "hidden") wasHidden = true;
+      else if (wasHidden) window.location.href = swishHandoff.ticketUrl;
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [swishHandoff]);
 
   const hasTypes = ticketTypes.length > 0;
   const [selectedTypeId, setSelectedTypeId] = useState<string>(() => {
@@ -523,8 +551,20 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
         return;
       }
       trackEvent(ANALYTICS_EVENTS.beginCheckout, { value: total, currency: "SEK", item_id: listingId, item_category: "ticket", quantity: effectiveQty, logged_in: isLoggedIn, payment_method: "swish" });
+      saveSwishContact({ email: swishEmail, name: swishName });
+      // Swish Handel på mobilen: servern har redan startat betalningsförfrågan,
+      // så appen öppnas i samma tryck (som Betala-knappen på biljettsidan gör
+      // efter sin await). Dator: biljettsidan visar QR-koden direkt. Utan
+      // appUrl (flaggan av eller starten misslyckades): biljettsidan som förut.
+      const step = swishNextStep({ ticketUrl: data.ticketUrl, appUrl: data.appUrl }, isMobileUA(navigator.userAgent, navigator.maxTouchPoints));
+      if (step.kind === "app") {
+        setSwishHandoff({ appUrl: step.appUrl, ticketUrl: step.ticketUrl });
+        setSwishLoading(false);
+        window.location.href = step.appUrl;
+        return;
+      }
       // Knappen förblir upptagen tills biljettsidan tagit över.
-      window.location.href = data.ticketUrl;
+      window.location.href = step.url;
     } catch {
       toast.error(t("errorTitle"), t("errorRetry"));
       setSwishLoading(false);
@@ -561,7 +601,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
     ) : (
       <div ref={swishPanelRef} className="mt-3 rounded-2xl border border-[var(--usha-gold)]/40 bg-[var(--usha-card)] p-4 text-sm">
         <p className="font-semibold">{t("swishTitle", { price: total })}</p>
-        <p className="mt-1 leading-relaxed text-[var(--usha-muted)]">{t("swishLead")}</p>
+        <p className="mt-1 leading-relaxed text-[var(--usha-muted)]">{t(swishCommerce ? "swishLeadCommerce" : "swishLead")}</p>
         <input
           type="email"
           required
@@ -579,6 +619,17 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
           autoComplete="name"
           className="mt-2 w-full rounded-lg border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2 text-sm"
         />
+        {swishHandoff ? (
+          <div className="mt-3 space-y-2 text-center text-xs" aria-live="polite">
+            <p className="font-medium text-[var(--usha-white)]">{t("swishOpening")}</p>
+            <a href={swishHandoff.appUrl} className="block text-[var(--usha-gold)] underline underline-offset-2">
+              {t("swishOpenAgain")}
+            </a>
+            <a href={swishHandoff.ticketUrl} className="block text-[var(--usha-muted)] underline underline-offset-2">
+              {t("swishGoToTicket")}
+            </a>
+          </div>
+        ) : (
         <button
           type="button"
           onClick={registerSwish}
@@ -590,7 +641,8 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/payments/swish-logo-dark.png" alt="Swish" width={66} height={20} className="h-5 w-auto shrink-0" />
         </button>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--usha-muted)]">{t("swishThenLead")}</p>
+        )}
+        <p className="mt-2 text-xs leading-relaxed text-[var(--usha-muted)]">{t(swishCommerce ? "swishThenLeadCommerce" : "swishThenLead")}</p>
         <button type="button" onClick={() => setSwishOpen(false)} className="mt-2 w-full text-center text-xs text-[var(--usha-muted)] underline underline-offset-2">
           {t("swishBack")}
         </button>
