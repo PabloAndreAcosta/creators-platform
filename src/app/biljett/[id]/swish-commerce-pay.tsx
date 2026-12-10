@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AUTO_PAY_PARAM, isMobileUA } from "@/lib/swish/handoff";
 
 /**
  * Swish Handel på biljettsidan. Gästen trycker Betala → servern skapar en
@@ -33,11 +34,15 @@ const GIVE_UP_MS = 6.5 * 60_000;
 
 function isMobile(): boolean {
   if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return isMobileUA(navigator.userAgent, navigator.maxTouchPoints);
 }
 
-export function SwishCommercePay({ bookingId, labels }: { bookingId: string; labels: SwishCommerceLabels }) {
+/**
+ * autoStart (`?betala=1`, från eventsidan på en dator): förfrågan är redan
+ * skapad, så sidan hämtar QR-koden direkt utan att gästen trycker. Aldrig på
+ * mobilen: där får appen bara öppnas av ett tryck.
+ */
+export function SwishCommercePay({ bookingId, labels, autoStart = false }: { bookingId: string; labels: SwishCommerceLabels; autoStart?: boolean }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [qrUrl, setQrUrl] = useState<string | null>(null);
@@ -60,6 +65,7 @@ export function SwishCommercePay({ bookingId, labels }: { bookingId: string; lab
 
   // Kommer gästen tillbaka från Swish-appen (callbackurl) står en förfrågan
   // redan och väntar: börja fråga direkt i stället för att visa knappen.
+  const autoStarted = useRef(false);
   useEffect(() => {
     let alive = true;
     check().then((s) => {
@@ -67,7 +73,23 @@ export function SwishCommercePay({ bookingId, labels }: { bookingId: string; lab
       if (s === "confirmed") {
         setPhase("done");
         router.refresh();
-      } else if (s === "waiting") {
+        return;
+      }
+      if (autoStart && !autoStarted.current && !isMobile()) {
+        autoStarted.current = true;
+        // Ta bort ?betala=1, så att en omladdning inte startar om av sig själv.
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete(AUTO_PAY_PARAM);
+          window.history.replaceState(window.history.state, "", url.toString());
+        } catch {
+          // Inget att göra; omstarten återanvänder ändå samma förfrågan.
+        }
+        // Återanvänder förfrågan eventsidan startade och ger QR-adressen.
+        void start();
+        return;
+      }
+      if (s === "waiting") {
         startedAt.current = Date.now();
         setPhase("waiting");
       }
@@ -75,7 +97,9 @@ export function SwishCommercePay({ bookingId, labels }: { bookingId: string; lab
     return () => {
       alive = false;
     };
-  }, [check, router]);
+    // start är stabil nog: den läser bara bookingId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [check, router, autoStart]);
 
   useEffect(() => {
     if (phase !== "waiting") return;

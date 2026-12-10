@@ -41,6 +41,7 @@ import { EveningCrew } from "@/components/evening-crew";
 import { approvalScopeKey } from "@/lib/taxi/approvals";
 import { DjWishes } from "./dj-wishes";
 import { swishOfferForListing } from "@/lib/swish/availability";
+import { isCommerceEnabled } from "@/lib/swish/commerce/config";
 import { getTranslations, getLocale, getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
 import { SocialShareButton } from "@/components/social-share-button";
@@ -1163,6 +1164,7 @@ export default async function EventPage(props: Params) {
                   creditOre={signupCreditOre}
                   swish={swishOffer}
                   openSwish={openSwish}
+                  swishCommerce={!!swishOffer && isCommerceEnabled()}
                   buyerEmail={user?.email ?? null}
                   header={{
                     badge: saleBadge ?? t("ticket"),

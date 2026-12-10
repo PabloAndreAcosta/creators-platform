@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit";
-import { commerce, swishAppUrl } from "@/lib/swish/commerce";
-import { startPayment } from "@/lib/swish/commerce/payment";
+import { commerce } from "@/lib/swish/commerce";
+import { startCommercePay } from "@/lib/swish/commerce/pay-links";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * 404 när Swish Handel är av: då gäller Swish Företag som förut.
  */
 export async function POST(req: NextRequest) {
-  const c = commerce();
-  if (!c) return NextResponse.json({ error: "disabled" }, { status: 404 });
+  if (!commerce()) return NextResponse.json({ error: "disabled" }, { status: 404 });
 
   const rl = rateLimit(getRateLimitKey(req, "swish-commerce-start"), 10, 60_000);
   if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
@@ -34,17 +33,11 @@ export async function POST(req: NextRequest) {
   const bookingId = String(payload.bookingId ?? "");
   if (!UUID.test(bookingId)) return NextResponse.json({ error: "badRequest" }, { status: 400 });
 
-  const r = await startPayment(createAdminClient(), c.client, c.cfg, bookingId);
+  const r = await startCommercePay(createAdminClient(), bookingId);
   if (!r.ok) {
-    const status = r.error === "swishFailed" ? 502 : r.error === "notPending" || r.error === "alreadyPaid" ? 409 : 400;
+    const status = r.error === "swishFailed" ? 502 : r.error === "notPending" || r.error === "alreadyPaid" ? 409 : r.error === "disabled" ? 404 : 400;
     return NextResponse.json({ error: r.error, codes: r.codes }, { status });
   }
 
-  const site = process.env.NEXT_PUBLIC_APP_URL || "https://usha.se";
-  return NextResponse.json({
-    instructionId: r.instructionId,
-    reused: r.reused,
-    appUrl: swishAppUrl(r.token, `${site}/biljett/${bookingId}`),
-    qrUrl: `/api/swish/commerce/qr?id=${r.instructionId}`,
-  });
+  return NextResponse.json({ instructionId: r.instructionId, reused: r.reused, appUrl: r.appUrl, qrUrl: r.qrUrl });
 }

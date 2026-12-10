@@ -11,6 +11,7 @@ import { swishPaymentUrl } from "@/lib/swish/config";
 import { sendSwishPendingEmail } from "@/lib/email/send-swish-pending";
 import { stockholmLocalToUtcISO } from "@/lib/time";
 import { isCommerceEnabled } from "@/lib/swish/commerce/config";
+import { startCommercePay } from "@/lib/swish/commerce/pay-links";
 import { loadSeatCounts, pendingSwishSeats, swishSeatsLeft, type SeatResult } from "@/lib/swish/seats";
 import { UTM_COOKIE, utmBookingFieldsFromCookie } from "@/lib/analytics/utm";
 
@@ -18,6 +19,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Fler obekräftade Swish-köp än så på samma adress är ett fel, inte ett köp. */
 const MAX_PENDING_PER_EMAIL = 3;
+
+/**
+ * Swish Handel: starta betalningsförfrågan direkt, så att eventsidans tryck
+ * både skapar bokningen och öppnar Swish-appen (Pablo 2026-12-10). Går det
+ * inte blir svaret utan länkarna, och gästen hamnar på biljettsidan med
+ * Betala-knappen som reserv. Flaggan av: inget alls, Swish Företag som förut.
+ */
+async function payLinks(admin: ReturnType<typeof createAdminClient>, bookingId: string): Promise<{ appUrl?: string; qrUrl?: string }> {
+  if (!isCommerceEnabled()) return {};
+  try {
+    const r = await startCommercePay(admin, bookingId);
+    if (r.ok) return { appUrl: r.appUrl, qrUrl: r.qrUrl };
+    console.error(`Swish intent: betalningsförfrågan kunde inte startas (${r.error}), biljettsidan tar över`);
+  } catch (e) {
+    console.error("Swish intent: betalningsförfrågan kastade, biljettsidan tar över", e);
+  }
+  return {};
+}
 
 /**
  * POST /api/swish/intent — "Jag har swishat" på eventsidan.
@@ -100,7 +119,8 @@ export async function POST(req: NextRequest) {
     .eq("payment_method", "swish")
     .eq("status", "pending");
   const existing = (pending ?? []).find((b) => b.listing_id === listing.id);
-  if (existing) return NextResponse.json({ bookingId: existing.id, amountOre, reused: true, ticketUrl: `/biljett/${existing.id}` });
+  if (existing)
+    return NextResponse.json({ bookingId: existing.id, amountOre, reused: true, ticketUrl: `/biljett/${existing.id}`, ...(await payLinks(admin, existing.id)) });
   if ((pending ?? []).length >= MAX_PENDING_PER_EMAIL) return NextResponse.json({ error: "tooManyPending" }, { status: 429 });
 
   // Platser kvar, som kortkassan: kapacitet minus sålda och reserverade
@@ -211,5 +231,5 @@ export async function POST(req: NextRequest) {
     amountOre,
   }).catch((e) => console.error("Swish intent notification failed:", e));
 
-  return NextResponse.json({ bookingId: booking.id, amountOre, ticketUrl: `/biljett/${booking.id}` });
+  return NextResponse.json({ bookingId: booking.id, amountOre, ticketUrl: `/biljett/${booking.id}`, ...(await payLinks(admin, booking.id)) });
 }

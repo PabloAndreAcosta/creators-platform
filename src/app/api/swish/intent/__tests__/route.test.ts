@@ -99,6 +99,7 @@ vi.mock("@/lib/email/send-swish-pending", () => ({ sendSwishPendingEmail: vi.fn(
 vi.mock("@/lib/swish/availability", () => ({
   swishOfferForListing: async () => ({ number: "1230000000", formatted: "123 000 00 00", message: "Kväll" }),
 }));
+vi.mock("@/lib/swish/commerce/pay-links", () => ({ startCommercePay: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "sv",
   getTranslations: async () => (key: string, params?: Record<string, unknown>) =>
@@ -108,6 +109,7 @@ vi.mock("next-intl/server", () => ({
 import { POST } from "../route";
 import { sendSwishPendingEmail } from "@/lib/email/send-swish-pending";
 import { notifyEntranceSwishRequest } from "@/lib/notifications/event-owner";
+import { startCommercePay } from "@/lib/swish/commerce/pay-links";
 
 const LISTING = "11111111-1111-4111-8111-111111111111";
 const TT = "22222222-2222-4222-8222-222222222222";
@@ -161,6 +163,14 @@ beforeEach(() => {
   db.afterInsert = null;
   vi.mocked(sendSwishPendingEmail).mockClear();
   vi.mocked(notifyEntranceSwishRequest).mockClear();
+  vi.mocked(startCommercePay).mockReset();
+  vi.mocked(startCommercePay).mockResolvedValue({
+    ok: true,
+    instructionId: "A".repeat(32),
+    reused: false,
+    appUrl: "swish://paymentrequest?token=t&callbackurl=x",
+    qrUrl: `/api/swish/commerce/qr?id=${"A".repeat(32)}`,
+  });
 });
 
 describe("POST /api/swish/intent — platser kvar", () => {
@@ -331,6 +341,92 @@ describe("POST /api/swish/intent — Swish Handel bakom flaggan", () => {
       expect(res.status).toBe(200);
       expect(vi.mocked(sendSwishPendingEmail).mock.calls[0][0]).toMatchObject({ commerce: true });
       expect(notifyEntranceSwishRequest).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+});
+
+function commerceOn() {
+  vi.stubEnv("SWISH_COMMERCE_ENABLED", "true");
+  vi.stubEnv("SWISH_PAYEE_ALIAS", "1234679304");
+  vi.stubEnv("SWISH_CERT_PEM", "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----");
+  vi.stubEnv("SWISH_KEY_PEM", "-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----");
+}
+
+describe("POST /api/swish/intent — Swish öppnas i samma tryck (Handel)", () => {
+  it("flaggan av: ingen betalningsförfrågan, inga applänkar", async () => {
+    const res = await POST(req({ quantity: 1 }));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(startCommercePay).not.toHaveBeenCalled();
+    expect(body.appUrl).toBeUndefined();
+    expect(body.ticketUrl).toBe(`/biljett/${body.bookingId}`);
+  });
+
+  it("flaggan på: startar förfrågan för den nya bokningen och svarar med appUrl och qrUrl", async () => {
+    commerceOn();
+    try {
+      const res = await POST(req({ quantity: 1 }));
+      const body = await res.json();
+      expect(res.status).toBe(200);
+      expect(vi.mocked(startCommercePay).mock.calls[0][1]).toBe(body.bookingId);
+      expect(body.appUrl).toMatch(/^swish:\/\/paymentrequest/);
+      expect(body.qrUrl).toContain("/api/swish/commerce/qr?id=");
+      expect(body.ticketUrl).toBe(`/biljett/${body.bookingId}`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("samma adress igen: återanvänder bokningen och startar för den, ingen ny bokning", async () => {
+    commerceOn();
+    try {
+      const first = await (await POST(req({ quantity: 1 }))).json();
+      const again = await (await POST(req({ quantity: 1 }))).json();
+      expect(again).toMatchObject({ bookingId: first.bookingId, reused: true });
+      expect(again.appUrl).toBeDefined();
+      expect(vi.mocked(startCommercePay).mock.calls[1][1]).toBe(first.bookingId);
+      expect(db.bookings.filter((b) => b.status === "pending")).toHaveLength(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("starten misslyckas: bokningen finns ändå och svaret saknar applänk (biljettsidan tar över)", async () => {
+    commerceOn();
+    vi.mocked(startCommercePay).mockResolvedValue({ ok: false, error: "swishFailed", codes: ["RP03"] });
+    try {
+      const res = await POST(req({ quantity: 1 }));
+      const body = await res.json();
+      expect(res.status).toBe(200);
+      expect(body.appUrl).toBeUndefined();
+      expect(body.ticketUrl).toBe(`/biljett/${body.bookingId}`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("starten kastar: svaret är ändå 200 med biljettsidan", async () => {
+    commerceOn();
+    vi.mocked(startCommercePay).mockRejectedValue(new Error("tls"));
+    try {
+      const res = await POST(req({ quantity: 1 }));
+      expect(res.status).toBe(200);
+      expect((await res.json()).appUrl).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("max tre vilande per adress gäller fortfarande, och då startas ingen förfrågan", async () => {
+    commerceOn();
+    for (let n = 1; n <= 3; n++) db.bookings.push({ ...pendingRow(n, 1), listing_id: `annan-${n}`, guest_email: "gast@example.com" });
+    try {
+      const res = await POST(req({ quantity: 1 }));
+      expect(res.status).toBe(429);
+      expect(startCommercePay).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
     }
