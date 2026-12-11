@@ -2759,7 +2759,8 @@
     "broadcastNoEmail": "Din profil saknar e-post.",
     "noRecipients": "Inga aktiva mottagare på väntelistan.",
     "codeRequired": "Ange en kod.",
-    "invalidCode": "Ogiltig eller förbrukad kod."
+    "invalidCode": "Ogiltig eller förbrukad kod.",
+    "codeUsedInSeries": "Koden gäller en kväll i serien och har redan använts."
   },
   "hostEvent": {
     "backToEvent": "Tillbaka till eventet",
@@ -2817,6 +2818,7 @@
     "minPriceError": "Lägsta pris är {min} kr, eller 0 kr för gratis.",
     "freeLabel": "Gratis",
     "unlimited": "obegränsat",
+    "usedInSeries": "{used}/{max} i serien",
     "codeYes": "Ja",
     "codeNo": "Nej"
   },

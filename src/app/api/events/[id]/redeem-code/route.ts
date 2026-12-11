@@ -13,6 +13,7 @@ import { loadPayeeEligibility } from "@/lib/payments/load-payee";
 import { stockholmLocalToUtcISO } from "@/lib/time";
 import { getSaleState } from "@/lib/listings/sale-state";
 import { isNativeAppRequest, viaAppReturn } from "@/lib/native-return";
+import { findSeriesUsage, isSeriesCapReached, type SeriesCodeUsage } from "@/lib/access-codes/series-cap";
 
 // Redeem an event access code for a ticket. Works for logged-in users and guests
 // (email required). Two kinds of code:
@@ -90,6 +91,17 @@ export async function POST(
     (codeRow.max_uses !== null && codeRow.used_count >= codeRow.max_uses)
   ) {
     return NextResponse.json({ error: te("invalidCode") }, { status: 400 });
+  }
+
+  // Seriebrett tak (series_access_codes.max_uses_total): en "en kväll totalt"-kod
+  // som redan lösts in på en annan kväll i serien. Det här är bara för ett tydligt
+  // besked; det atomiska skyddet sitter i redeem_access_code (låser seriens rad).
+  const { data: seriesUsage } = await admin.rpc("series_code_usage", {
+    p_listing: listingId,
+    p_code: code,
+  });
+  if (isSeriesCapReached(findSeriesUsage(seriesUsage as SeriesCodeUsage[] | null, code))) {
+    return NextResponse.json({ error: te("codeUsedInSeries") }, { status: 400 });
   }
 
   // ── DISCOUNT CODE → paid ticket at discount_price via Stripe Connect ──

@@ -16,7 +16,16 @@ interface Code {
   discount_price: number | null;
 }
 
-export function CodesManager({ listingId, codes }: { listingId: string; codes: Code[] }) {
+export function CodesManager({
+  listingId,
+  codes,
+  seriesCaps = {},
+}: {
+  listingId: string;
+  codes: Code[];
+  /** Kod (versaler) → användning över hela serien, bara för koder med serietak. */
+  seriesCaps?: Record<string, { used: number; max: number }>;
+}) {
   const t = useTranslations("hostEvent");
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -116,6 +125,11 @@ export function CodesManager({ listingId, codes }: { listingId: string; codes: C
                   </td>
                   <td className="px-4 py-3">
                     {c.used_count} / {c.max_uses ?? t("unlimited")}
+                    {seriesCaps[c.code.trim().toUpperCase()] && (
+                      <span className="mt-0.5 block text-xs text-[var(--usha-muted)]">
+                        {t("usedInSeries", seriesCaps[c.code.trim().toUpperCase()])}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <button

@@ -2759,7 +2759,8 @@
     "broadcastNoEmail": "Your profile has no email.",
     "noRecipients": "No active recipients on the waitlist.",
     "codeRequired": "Enter a code.",
-    "invalidCode": "Invalid or fully used code."
+    "invalidCode": "Invalid or fully used code.",
+    "codeUsedInSeries": "This code is valid for one night in the series and has already been used."
   },
   "hostEvent": {
     "backToEvent": "Back to the event",
@@ -2817,6 +2818,7 @@
     "minPriceError": "The lowest price is {min} kr, or 0 kr for free.",
     "freeLabel": "Free",
     "unlimited": "unlimited",
+    "usedInSeries": "{used}/{max} in series",
     "codeYes": "Yes",
     "codeNo": "No"
   },
