@@ -2759,7 +2759,8 @@
     "broadcastNoEmail": "Tu perfil no tiene email.",
     "noRecipients": "No hay destinatarios activos en la lista de espera.",
     "codeRequired": "Introduce un código.",
-    "invalidCode": "Código no válido o ya agotado."
+    "invalidCode": "Código no válido o ya agotado.",
+    "codeUsedInSeries": "Este código vale para una sola noche de la serie y ya se ha usado."
   },
   "hostEvent": {
     "backToEvent": "Volver al evento",
@@ -2817,6 +2818,7 @@
     "minPriceError": "El precio mínimo es {min} kr, o 0 kr para gratis.",
     "freeLabel": "Gratis",
     "unlimited": "ilimitado",
+    "usedInSeries": "{used}/{max} en la serie",
     "codeYes": "Sí",
     "codeNo": "No"
   },

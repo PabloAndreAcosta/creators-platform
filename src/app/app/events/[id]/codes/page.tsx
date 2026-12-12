@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { CodesManager } from "./codes-manager";
+import { cappedSeriesUsageByCode, type SeriesCodeUsage } from "@/lib/access-codes/series-cap";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,11 @@ export default async function CodesPage(props: { params: Promise<{ id: string }>
     .eq("listing_id", id)
     .order("created_at", { ascending: true });
 
+  // Seriekoder med seriebrett tak ("en kväll totalt") visar även användningen
+  // över hela serien, så värden ser att koden redan gått åt på en annan kväll.
+  const { data: seriesUsage } = await admin.rpc("series_code_usage", { p_listing: id });
+  const seriesCaps = cappedSeriesUsageByCode(seriesUsage as SeriesCodeUsage[] | null);
+
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 text-[var(--usha-white)]">
       <Link
@@ -54,7 +60,7 @@ export default async function CodesPage(props: { params: Promise<{ id: string }>
         {listing.title} · {t("codesDesc")}
       </p>
 
-      <CodesManager listingId={id} codes={codes ?? []} />
+      <CodesManager listingId={id} codes={codes ?? []} seriesCaps={seriesCaps} />
     </main>
   );
 }
