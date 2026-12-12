@@ -18,13 +18,13 @@
 -- release_access_code behöver ingen ändring: minskad used_count frigör
 -- automatiskt en plats i serietaket.
 --
--- Sätter max_uses_total = 1 för GRATTIS HANEN och SHEIDA-K4M9 på
+-- Sätter max_uses_total = 1 för GRATTIS HANEN och SHEIDA på
 -- the-lab-torsdag. Kontroll före körning (ska ge 2 rader, båda anvant = 0):
 --   select s.code, s.max_uses, (select coalesce(sum(e.used_count),0)
 --     from event_access_codes e join listings l on l.id = e.listing_id
 --     where l.series_slug = s.series_slug and e.code = s.code) as anvant
 --   from series_access_codes s
---   where s.series_slug = 'the-lab-torsdag' and s.code in ('GRATTIS HANEN','SHEIDA-K4M9');
+--   where s.series_slug = 'the-lab-torsdag' and s.code in ('GRATTIS HANEN','SHEIDA');
 
 alter table public.series_access_codes
   add column if not exists max_uses_total integer;
@@ -182,4 +182,4 @@ grant execute on function public.consume_access_code(uuid) to service_role;
 update public.series_access_codes
 set max_uses_total = 1
 where series_slug = 'the-lab-torsdag'
-  and code in ('GRATTIS HANEN', 'SHEIDA-K4M9');
+  and code in ('GRATTIS HANEN', 'SHEIDA');

@@ -3,7 +3,7 @@ import { isSeriesCapReached, findSeriesUsage, cappedSeriesUsageByCode, type Seri
 
 const rows: SeriesCodeUsage[] = [
   { code: "GRATTIS HANEN", max_uses_total: 1, used_total: 0 },
-  { code: "SHEIDA-K4M9", max_uses_total: 1, used_total: 1 },
+  { code: "SHEIDA", max_uses_total: 1, used_total: 1 },
   { code: "NICOLAS-A7K2", max_uses_total: null, used_total: 9 },
 ];
 
@@ -31,7 +31,7 @@ describe("isSeriesCapReached", () => {
 describe("findSeriesUsage", () => {
   it("normaliserar som databasen (upper + trim)", () => {
     expect(findSeriesUsage(rows, "  grattis hanen ")?.code).toBe("GRATTIS HANEN");
-    expect(findSeriesUsage(rows, "sheida-k4m9")?.used_total).toBe(1);
+    expect(findSeriesUsage(rows, "sheida")?.used_total).toBe(1);
   });
   it("ger undefined för okänd kod och tom lista", () => {
     expect(findSeriesUsage(rows, "OKÄND")).toBeUndefined();
@@ -43,7 +43,7 @@ describe("cappedSeriesUsageByCode", () => {
   it("tar bara med koder med serietak", () => {
     expect(cappedSeriesUsageByCode(rows)).toEqual({
       "GRATTIS HANEN": { used: 0, max: 1 },
-      "SHEIDA-K4M9": { used: 1, max: 1 },
+      "SHEIDA": { used: 1, max: 1 },
     });
   });
 });
