@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { BENIFEX_OFFER_URL, showBenifex } from "@/lib/benify/offer";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -547,6 +548,9 @@ export default async function EventPage(props: Params) {
   // första hand arrangörens eget (pass_reference_price), annars kvällens
   // biljett som heter det kortet täcker, annars entrépriset. Finns inget att
   // jämföra med står det ingenting — hellre tyst än ett påhittat jämförpris.
+  const epassiEvening = !!(listing as { is_wellness_eligible?: boolean }).is_wellness_eligible;
+  const benifexPass = passes.some(showBenifex);
+
   const passesForSale = passes.map((p) => {
     const reference =
       p.referencePrice ??
@@ -1242,10 +1246,28 @@ export default async function EventPage(props: Params) {
                 social med bar). Betalningen sker i Epassi, inte här — därför en
                 upplysning och ingen knapp. Epassis villkor kräver att vi
                 kontrollerar legitimation i dörren. */}
-            {(listing as { is_wellness_eligible?: boolean }).is_wellness_eligible && sale.state !== "past" && (
+            {/* Benifex: samma klippkort som i Epassi, köps i Benifex-portalen.
+                Visas bara när serien har ett klippkort som finns där. Länken
+                öppnas utanför sajten (i appen: systemets webbläsare). */}
+            {(epassiEvening || benifexPass) && sale.state !== "past" && (
               <div className="rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-5">
                 <p className="text-sm font-semibold">{t("epassiTitle")}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--usha-muted)]">{t("epassiBody")}</p>
+                {epassiEvening && (
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--usha-muted)]">{t("epassiBody")}</p>
+                )}
+                {benifexPass && (
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--usha-muted)]">
+                    {t("benifexInfo")}{" "}
+                    <a
+                      href={BENIFEX_OFFER_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[var(--usha-gold)] underline underline-offset-2"
+                    >
+                      {t("benifexInfoLink")}
+                    </a>
+                  </p>
+                )}
               </div>
             )}
 
