@@ -22,6 +22,10 @@
     {
       "path": "/api/cron/taxi-series-shifts",
       "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/listing-schedule",
+      "schedule": "*/15 * * * *"
     }
   ]
 }
