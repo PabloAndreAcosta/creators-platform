@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
 import { passBookingFields } from "@/lib/passes/series-pass";
+import { sendEpassiPassEmail, type EpassiPassMail } from "@/lib/email/send-epassi";
 
 /**
  * Bekräftelse av klippkort betalda via Epassi.
@@ -13,12 +14,18 @@ import { passBookingFields } from "@/lib/passes/series-pass";
  * Bara kortets ägare (creator_id) eller en admin får bekräfta. Det är en
  * pengahandling — den sätter amount_paid som avräkningen räknar på — så den
  * följer samma regel som kassan: medarrangörer får inte.
+ *
+ * Beskedet till köparen: mejl till adressen från köpet (guest_email), med
+ * länken till kortet. Inloggade köpare får dessutom en notis som förut. Äldre
+ * köp från före gästvägen saknar adress och får bara notisen.
  */
 
 type Booking = {
   id: string;
   creator_id: string;
-  customer_id: string;
+  customer_id: string | null;
+  guest_name: string | null;
+  guest_email: string | null;
   listing_id: string;
   status: string;
   payment_method: string | null;
@@ -32,7 +39,7 @@ async function loadForOwner(bookingId: string) {
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, creator_id, customer_id, listing_id, status, payment_method, sessions_total")
+    .select("id, creator_id, customer_id, guest_name, guest_email, listing_id, status, payment_method, sessions_total")
     .eq("id", bookingId)
     .maybeSingle<Booking>();
   if (!booking || booking.payment_method !== "epassi") return { error: "not_found" as const };
@@ -42,6 +49,20 @@ async function loadForOwner(bookingId: string) {
     if (!prof?.is_admin) return { error: "forbidden" as const };
   }
   return { admin, booking };
+}
+
+const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || "https://usha.se").replace(/\/$/, "");
+
+/** Mejlar köparen om köpet har en adress. Ett misslyckat mejl stoppar inte bekräftelsen. */
+async function mailBuyer(booking: Booking, mail: Omit<EpassiPassMail, "to" | "name" | "customerId" | "ticketUrl">) {
+  if (!booking.guest_email) return;
+  await sendEpassiPassEmail({
+    ...mail,
+    to: booking.guest_email,
+    name: booking.guest_name || booking.guest_email,
+    customerId: booking.customer_id,
+    ticketUrl: `${appUrl()}/biljett/${booking.id}`,
+  }).catch((e) => console.error("Epassi: beskedet till köparen gick inte iväg", e));
 }
 
 export async function confirmEpassiPass(formData: FormData): Promise<void> {
@@ -80,13 +101,21 @@ export async function confirmEpassiPass(formData: FormData): Promise<void> {
     .maybeSingle();
   if (!updated) return;
 
-  await createNotification({
-    userId: booking.customer_id,
-    type: "booking_confirmed",
-    titleKey: "epassiConfirmedTitle",
-    bodyKey: "epassiConfirmedMsg",
-    params: { service: listing.title },
-    link: `/biljett/${booking.id}`,
+  if (booking.customer_id) {
+    await createNotification({
+      userId: booking.customer_id,
+      type: "booking_confirmed",
+      titleKey: "epassiConfirmedTitle",
+      bodyKey: "epassiConfirmedMsg",
+      params: { service: listing.title },
+      link: `/biljett/${booking.id}`,
+    });
+  }
+  await mailBuyer(booking, {
+    outcome: "confirmed",
+    cardName: listing.title,
+    sessions: booking.sessions_total,
+    expiresAt: "pass_expires_at" in pass && pass.pass_expires_at ? new Date(pass.pass_expires_at) : null,
   });
 
   revalidatePath("/app/epassi");
@@ -114,13 +143,21 @@ export async function rejectEpassiPass(formData: FormData): Promise<void> {
     .maybeSingle();
   if (!updated) return;
 
-  await createNotification({
-    userId: booking.customer_id,
-    type: "booking_canceled",
-    titleKey: "epassiRejectedTitle",
-    bodyKey: "epassiRejectedMsg",
-    params: { service: listing?.title ?? { key: "fallbackService" } },
-    link: "/app/tickets",
+  if (booking.customer_id) {
+    await createNotification({
+      userId: booking.customer_id,
+      type: "booking_canceled",
+      titleKey: "epassiRejectedTitle",
+      bodyKey: "epassiRejectedMsg",
+      params: { service: listing?.title ?? { key: "fallbackService" } },
+      link: "/app/tickets",
+    });
+  }
+  await mailBuyer(booking, {
+    outcome: "rejected",
+    cardName: listing?.title ?? "",
+    sessions: booking.sessions_total,
+    expiresAt: null,
   });
 
   revalidatePath("/app/epassi");
