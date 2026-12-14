@@ -12,6 +12,7 @@ import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { openCheckout } from "@/lib/native-oauth";
 import { passExpiryFrom } from "@/lib/passes/series-pass";
 import { BENIFEX_OFFER_URL, showBenifex } from "@/lib/benify/offer";
+import { epassiSiteUrl } from "@/lib/epassi/config";
 import { isMobileUA, loadSwishContact, saveSwishContact, swishNextStep } from "@/lib/swish/handoff";
 
 interface TicketType {
@@ -162,8 +163,10 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
   const locale = useLocale();
   // Epassi: kunden betalar i Epassi-appen, inte här. Vi skapar ett vilande
   // kort som arrangören bekräftar när köpet syns i Epassis portal.
+  // Inget konto krävs: namn och e-post som i Swish-rutan (samma förifyllning).
   const [epassiLoading, setEpassiLoading] = useState(false);
-  const [epassiDone, setEpassiDone] = useState<{ title: string; price: number } | null>(null);
+  const [epassiOpen, setEpassiOpen] = useState(false);
+  const [epassiDone, setEpassiDone] = useState<{ title: string; price: number; name: string } | null>(null);
   // Klippkorten låg utfällda mellan biljettyperna och köpknappen. Fyra höga
   // kort betyder att den som bara vill ha en enkelbiljett skrollar förbi dem
   // varje gång — på mobil hamnade köpknappen under vecket. Hopfällda som
@@ -483,20 +486,28 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
     ) : null;
 
   async function startEpassi() {
-    if (!selectedPass) return;
+    if (!selectedPass || epassiLoading) return;
     setEpassiLoading(true);
     try {
       const res = await fetch("/api/passes/epassi", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId: selectedPass.id }),
+        body: JSON.stringify({ listingId: selectedPass.id, name: swishName, email: swishEmail }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // Inloggad utan namn på kontot: rutan öppnas så att namnet kan fyllas i.
+        if (data.error === "name_required" || data.error === "invalid_email") {
+          setEpassiOpen(true);
+          if (epassiOpen) toast.error(t("errorTitle"), t(data.error === "invalid_email" ? "swishInvalidEmail" : "epassiNameRequired"));
+          return;
+        }
         toast.error(t("errorTitle"), t("errorRetry"));
         return;
       }
-      setEpassiDone({ title: data.title ?? selectedPass.title, price: data.price ?? selectedPass.price });
+      if (swishEmail) saveSwishContact({ email: swishEmail, name: swishName });
+      trackEvent(ANALYTICS_EVENTS.beginCheckout, { value: selectedPass.price, currency: "SEK", item_id: selectedPass.id, item_category: "pass", quantity: 1, logged_in: isLoggedIn, payment_method: "epassi" });
+      setEpassiDone({ title: data.title ?? selectedPass.title, price: data.price ?? selectedPass.price, name: data.name ?? swishName });
     } catch {
       toast.error(t("errorTitle"), t("errorRetry"));
     } finally {
@@ -505,34 +516,76 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
   }
 
   // Friskvårdsbidrag via Epassi — bara för klippkort som finns i Epassi.
-  // Utloggade skickas till inloggningen: kortet måste höra till ett konto för
-  // att kunna bekräftas och skannas.
+  // Inget konto krävs. Inloggade med namn och adress på kontot är klara på ett
+  // tryck; gäster (och konton utan namn) fyller i namn och e-post först.
+  const epassiUrl = epassiSiteUrl();
+  const epassiButtonCls =
+    "mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--usha-border)] px-6 py-3 text-sm font-semibold transition hover:border-[var(--usha-gold)] disabled:opacity-60";
   const epassiBlock = selectedPass?.wellness ? (
     epassiDone ? (
-      <div className="mt-3 rounded-2xl border border-[var(--usha-gold)]/40 bg-[var(--usha-card)] p-4 text-sm">
+      <div className="mt-3 rounded-2xl border border-[var(--usha-gold)]/40 bg-[var(--usha-card)] p-4 text-sm" aria-live="polite">
         <p className="font-semibold">{t("epassiStartedTitle")}</p>
         <p className="mt-1 leading-relaxed text-[var(--usha-muted)]">
-          {t("epassiStartedBody", { title: epassiDone.title, price: epassiDone.price })}
+          {t("epassiStartedBody", { title: epassiDone.title, price: epassiDone.price, name: epassiDone.name })}
         </p>
+        {epassiUrl && (
+          <a href={epassiUrl} target="_blank" rel="noopener noreferrer" className={epassiButtonCls}>
+            <ExternalLink size={18} />
+            {t("epassiOpenApp")}
+          </a>
+        )}
       </div>
-    ) : isLoggedIn ? (
-      <button
-        type="button"
-        onClick={startEpassi}
-        disabled={epassiLoading}
-        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--usha-border)] px-6 py-3 text-sm font-semibold transition hover:border-[var(--usha-gold)] disabled:opacity-60"
-      >
+    ) : !epassiOpen && isLoggedIn ? (
+      <button type="button" onClick={startEpassi} disabled={epassiLoading} className={epassiButtonCls}>
         {epassiLoading ? <Loader2 size={18} className="animate-spin" /> : <HeartPulse size={18} />}
         {t("epassiButton")}
       </button>
-    ) : (
-      <a
-        href={`/login?next=${encodeURIComponent(`${pathname}?kort=${selectedPass.id}`)}`}
-        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--usha-border)] px-6 py-3 text-sm font-semibold transition hover:border-[var(--usha-gold)]"
-      >
+    ) : !epassiOpen ? (
+      <button type="button" onClick={() => setEpassiOpen(true)} className={epassiButtonCls}>
         <HeartPulse size={18} />
-        {t("epassiLoginButton")}
-      </a>
+        {t("epassiButton")}
+      </button>
+    ) : (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          startEpassi();
+        }}
+        className="mt-3 rounded-2xl border border-[var(--usha-gold)]/40 bg-[var(--usha-card)] p-4 text-sm"
+      >
+        <p className="font-semibold">{t("epassiFormTitle")}</p>
+        <p className="mt-1 leading-relaxed text-[var(--usha-muted)]">{t("epassiFormLead")}</p>
+        <input
+          type="text"
+          required
+          minLength={2}
+          value={swishName}
+          onChange={(e) => setSwishName(e.target.value)}
+          placeholder={t("epassiNamePlaceholder")}
+          autoComplete="name"
+          className="mt-3 w-full rounded-lg border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2 text-sm"
+        />
+        <input
+          type="email"
+          required
+          value={swishEmail}
+          onChange={(e) => setSwishEmail(e.target.value)}
+          placeholder={t("emailPlaceholder")}
+          autoComplete="email"
+          className="mt-2 w-full rounded-lg border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={epassiLoading || swishName.trim().length < 2 || !swishEmail}
+          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--usha-gold)] px-4 py-3 text-sm font-bold text-black transition hover:opacity-90 disabled:opacity-60"
+        >
+          {epassiLoading ? <Loader2 size={18} className="animate-spin" /> : <HeartPulse size={18} />}
+          {t("epassiContinue")}
+        </button>
+        <button type="button" onClick={() => setEpassiOpen(false)} className="mt-2 w-full text-center text-xs text-[var(--usha-muted)] underline underline-offset-2">
+          {t("swishBack")}
+        </button>
+      </form>
     )
   ) : null;
 
