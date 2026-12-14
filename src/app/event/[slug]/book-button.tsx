@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Ticket, Loader2, HeartPulse, Smartphone } from "lucide-react";
+import { Ticket, Loader2, HeartPulse, Smartphone, ExternalLink } from "lucide-react";
 import { useToast } from "@/components/ui/toaster";
 import type { SwishOffer } from "@/lib/swish/availability";
 import { applicableCredit, SIGNUP_CREDIT_MIN_SPEND_ORE } from "@/lib/credits/signup";
@@ -11,6 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { openCheckout } from "@/lib/native-oauth";
 import { passExpiryFrom } from "@/lib/passes/series-pass";
+import { BENIFEX_OFFER_URL, showBenifex } from "@/lib/benify/offer";
 import { isMobileUA, loadSwishContact, saveSwishContact, swishNextStep } from "@/lib/swish/handoff";
 
 interface TicketType {
@@ -32,7 +33,7 @@ interface PassOption {
   referencePrice?: number | null;
   /** Vad kortet sparar mot kvällsbiljetten. null = ingen rabatt att visa. */
   savings?: { perSession: number; percent: number } | null;
-  /** Friskvårdsgodkänt: kortet finns i Epassi och kan betalas med friskvårdsbidrag. */
+  /** Friskvårdsgodkänt: kortet finns i Epassi och Benifex och kan betalas med friskvårdsbidrag. */
   wellness?: boolean;
 }
 
@@ -535,6 +536,27 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
     )
   ) : null;
 
+  // Friskvårdsbidrag via Benifex — samma kort som i Epassi, aldrig enstaka
+  // kvällar. Köpet sker i Benifex-portalen hos köparens arbetsgivare, så här
+  // finns bara en förklaring och en länk ut. Ingen inloggning krävs: Benifex
+  // mejlar ordern till oss och vi skickar kortet till köparens e-post.
+  // target=_blank: i appen öppnas benify.com i systemets webbläsare, eftersom
+  // värden inte står i allowNavigation (capacitor.config.ts).
+  const benifexBlock = showBenifex(selectedPass) ? (
+    <div className="mt-2">
+      <a
+        href={BENIFEX_OFFER_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--usha-border)] px-6 py-3 text-sm font-semibold transition hover:border-[var(--usha-gold)]"
+      >
+        <ExternalLink size={18} />
+        {t("benifexButton")}
+      </a>
+      <p className="mt-1 text-center text-[11px] leading-relaxed text-[var(--usha-muted)]">{t("benifexBody")}</p>
+    </div>
+  ) : null;
+
   async function registerSwish() {
     if (!swish || swishLoading) return;
     setSwishLoading(true);
@@ -671,6 +693,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
         </button>
         {swishBlock}
         {epassiBlock}
+        {benifexBlock}
       </>
     );
   }
@@ -729,6 +752,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
         </button>
         {swishBlock}
         {epassiBlock}
+        {benifexBlock}
       </div>
     );
   }
