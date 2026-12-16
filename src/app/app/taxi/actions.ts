@@ -78,7 +78,7 @@ export async function signUpForShifts(formData: FormData) {
     if (s!.booked >= s!.capacity) back(listingId, "full");
   }
 
-  // Kvällens taxitak: högst fyra olika taxidansare, oavsett pass.
+  // Kvällens taxitak: högst sex olika taxidansare (TAXI_MAX_PER_EVENING), oavsett pass.
   if (shifts.some((x) => shiftIds.includes(x.id) && x.role === "taxi_dancer")) {
     const taxiIds = shifts.filter((x) => x.role === "taxi_dancer").map((x) => x.id);
     const { data: taxiBooked } = await db

@@ -31,7 +31,7 @@ export const MIN_SHIFT_MINUTES = 120;
 /** Högst så många taxidansare på samma pass. */
 export const TAXI_MAX_PER_SHIFT = 2;
 /** Högst så många olika taxidansare under en kväll, oavsett vilka pass de tar. */
-export const TAXI_MAX_PER_EVENING = 4;
+export const TAXI_MAX_PER_EVENING = 6; // Pablo 2026-12-16
 export const STRIKE_LIMIT = 3;
 /** Varningar räknas inom så här många månader, och avstängningen varar lika länge. */
 export const STRIKE_WINDOW_MONTHS = 6;
@@ -227,7 +227,7 @@ export function isUpcoming(eventDate: string, now: Date): boolean {
 }
 
 /**
- * Kvällens taxitak: högst fyra olika taxidansare. Den som redan har ett
+ * Kvällens taxitak: högst sex olika taxidansare. Den som redan har ett
  * taxipass samma kväll räknas redan och får ta fler pass.
  */
 export function taxiEveningFull(bookedTaxiDancerIds: ReadonlySet<string>, dancerId: string): boolean {

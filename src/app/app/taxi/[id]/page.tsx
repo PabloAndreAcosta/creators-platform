@@ -88,7 +88,7 @@ export default async function TaxiEveningPage(props: {
   const booked = mine.filter((m) => m.status === "booked");
   const bookedIds = new Set(booked.map((m) => m.shift_id));
   const blocked = suspendedUntil !== null;
-  // Kvällens taxitak: när fyra olika taxidansare är anmälda döljs
+  // Kvällens taxitak: när sex olika taxidansare är anmälda döljs
   // taxidansarpassen för nya. Den som redan är en av dem får ta fler pass.
   const taxiShiftIds = shifts.filter((s) => s.role === "taxi_dancer").map((s) => s.id);
   const { data: taxiBooked } = taxiShiftIds.length
