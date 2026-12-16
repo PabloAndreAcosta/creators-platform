@@ -5561,7 +5561,7 @@
     "notice_shiftExists": "Passet fanns redan på kvällen.",
     "notice_shift_role": "Välj en roll för passet.",
     "notice_overlap": "Du kan inte ta två pass som överlappar i tid.",
-    "notice_eveningFull": "Kvällen har redan fyra taxidansare. Du kan fortfarande ta andra pass.",
+    "notice_eveningFull": "Kvällen har redan sex taxidansare. Du kan fortfarande ta andra pass.",
     "notice_shift_taxiCapacity": "Ett taxidansarpass kan ha högst 2 platser.",
     "taxiEveningFullNote": "Kvällen har redan {n} taxidansare – taxidansarpassen är fulla, men andra roller är öppna.",
     "taxiEveningCount": "Taxidansare i kväll: {n} av högst {max}. Högst 2 per pass.",

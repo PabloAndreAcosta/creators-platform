@@ -127,11 +127,11 @@ describe("taxitak och överlapp", () => {
     expect(validateShift({ ...base, role: "taxi_dancer", capacity: 3 })).toEqual({ ok: false, error: "taxiCapacity" });
     expect(validateShift({ ...base, role: "instructor", capacity: 3 }).ok).toBe(true);
   });
-  it("högst fyra olika taxidansare per kväll, men den som redan är med får ta fler pass", () => {
-    const fyra = new Set(["a", "b", "c", "d"]);
-    expect(taxiEveningFull(fyra, "e")).toBe(true);
-    expect(taxiEveningFull(fyra, "a")).toBe(false);
-    expect(taxiEveningFull(new Set(["a", "b", "c"]), "e")).toBe(false);
+  it("högst sex olika taxidansare per kväll, men den som redan är med får ta fler pass", () => {
+    const sex = new Set(["a", "b", "c", "d", "e", "f"]);
+    expect(taxiEveningFull(sex, "g")).toBe(true);
+    expect(taxiEveningFull(sex, "a")).toBe(false);
+    expect(taxiEveningFull(new Set(["a", "b", "c", "d", "e"]), "g")).toBe(false);
   });
   it("pass som delar tid överlappar, pass som bara möts gör det inte", () => {
     const a = { starts_at: "2026-11-12T17:00:00+01:00", ends_at: "2026-11-12T19:00:00+01:00" };

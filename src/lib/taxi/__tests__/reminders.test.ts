@@ -159,7 +159,7 @@ describe("chooseShiftReminders", () => {
   });
 
   it("kvällens taxitak nått: inga taxidansarpass kvar för nya", () => {
-    const signups = ["a", "b", "c", "d"].map((d, i) => ({ shift_id: i < 2 ? "s1" : "s2", dancer_id: d }));
+    const signups = ["a", "b", "c", "d", "e", "f"].map((d, i) => ({ shift_id: i < 3 ? "s1" : "s2", dancer_id: d }));
     expect(chooseShiftReminders({ ...base, signups })).toEqual([]);
   });
 
