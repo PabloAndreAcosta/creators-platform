@@ -256,3 +256,24 @@ export async function passRedemptionRows(
   }
   return rows;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** ?kort=<id> från länken, bara om det är ett uuid (annars null). */
+export function passLinkId(raw: string | string[] | null | undefined): string | null {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  return v && UUID_RE.test(v) ? v : null;
+}
+
+/**
+ * Vilka klippkort eventsidan visar. Publika kort visas alltid. Ett dolt kort
+ * (is_public = false, t.ex. ett julpris) visas bara för den som har länken
+ * med just det kortets id i ?kort=. Raderna ska redan vara filtrerade på
+ * aktiv + kvällens serie.
+ */
+export function visiblePasses<T extends { id: string; is_public: boolean | null }>(
+  rows: T[],
+  linkedPassId: string | null
+): T[] {
+  return rows.filter((r) => r.is_public === true || (linkedPassId !== null && r.id === linkedPassId));
+}

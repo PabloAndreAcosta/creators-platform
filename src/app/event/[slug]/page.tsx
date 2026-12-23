@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadPreviewableDraft } from "@/lib/listings/draft-preview";
 import { collabRoleLabel } from "@/lib/collaborators";
 import { applyPoolLimits } from "@/lib/tickets/pools";
-import { passSavings } from "@/lib/passes/series-pass";
+import { passLinkId, passSavings, visiblePasses } from "@/lib/passes/series-pass";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Image, { getImageProps } from "next/image";
@@ -427,7 +427,9 @@ export default async function EventPage(props: Params) {
   // hen leta rätt på raden igen.
   const preselectTicketTypeId = (await props.searchParams)?.tt ?? null;
   // Från dörrskärmens klippkortskod: kortet ska vara valt när gästen landar.
-  const preselectPassId = (await props.searchParams)?.kort ?? null;
+  // Samma id låser upp ett dolt kort (is_public = false) för den som har
+  // länken, så bara ett uuid släpps igenom.
+  const preselectPassId = passLinkId((await props.searchParams)?.kort);
   // Från dörraffischen: Swish-rutan står öppen när gästen landar, ett tryck mindre.
   const openSwish = (await props.searchParams)?.swish === "1";
 
@@ -465,7 +467,7 @@ export default async function EventPage(props: Params) {
     seriesIdRaw && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seriesIdRaw)
       ? seriesIdRaw
       : null;
-  type PassRow = { id: string; title: string; price: number | null; session_count: number | null; pass_covers: string | null; pass_reference_price: number | null; is_wellness_eligible: boolean | null };
+  type PassRow = { id: string; is_public: boolean | null; title: string; price: number | null; session_count: number | null; pass_covers: string | null; pass_reference_price: number | null; is_wellness_eligible: boolean | null };
 
   // Allt härunder beror bara på annonsen (och på user, som redan är hämtad),
   // aldrig på varandra. Ett steg i stället för sex. Löftena namnges först så
@@ -478,12 +480,12 @@ export default async function EventPage(props: Params) {
   const passesP = seriesIdForPass
     ? supabase
         .from("listings")
-        .select("id, title, price, session_count, pass_covers, pass_reference_price, is_wellness_eligible")
+        .select("id, is_public, title, price, session_count, pass_covers, pass_reference_price, is_wellness_eligible")
         .or(`pass_series_id.eq.${seriesIdForPass},pass_series_ids.cs.{${seriesIdForPass}}`)
         .eq("is_active", true)
-        .eq("is_public", true)
         .order("price", { ascending: true })
-        .then((r) => r.data as PassRow[] | null)
+        // Dolda kort (t.ex. ett julpris) bara för den som har ?kort=<id>.
+        .then((r) => visiblePasses((r.data ?? []) as PassRow[], preselectPassId))
     : Promise.resolve([] as PassRow[]);
 
   // Ticket types (price tiers). Empty → single-price event (unchanged).
