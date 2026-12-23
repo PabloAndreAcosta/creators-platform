@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useState, useEffect, useRef } from "react";
-import { Loader2, Trash2, Copy, Check, UserPlus, ShieldCheck, Search, ScanLine, BarChart3, FileSignature } from "lucide-react";
+import { Loader2, Trash2, Copy, Check, UserPlus, ShieldCheck, Search, ScanLine, BarChart3, Receipt, FileSignature } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toaster";
 import {
@@ -21,6 +21,7 @@ interface Collaborator {
   can_scan: boolean;
   can_manage: boolean;
   can_view_stats: boolean;
+  can_view_settlement: boolean;
   scan_eligible: boolean;
   payee_connected: boolean;
   gage: GageView | null;
@@ -49,11 +50,14 @@ export function CrewManager({
   initialCollaborators,
   initialPendingInvites,
   canDelegateScan = false,
+  settlementAvailable = false,
 }: {
   listingId: string;
   initialCollaborators: Collaborator[];
   initialPendingInvites: PendingInvite[];
   canDelegateScan?: boolean;
+  /** Falskt tills databasen har kolumnen can_view_settlement. */
+  settlementAvailable?: boolean;
 }) {
   const t = useTranslations("eventCrew");
 
@@ -84,6 +88,7 @@ export function CrewManager({
   const [scanToggling, setScanToggling] = useState<string | null>(null);
   const [manageToggling, setManageToggling] = useState<string | null>(null);
   const [statsToggling, setStatsToggling] = useState<string | null>(null);
+  const [settlementToggling, setSettlementToggling] = useState<string | null>(null);
   const searchSeq = useRef(0);
 
   useEffect(() => {
@@ -245,6 +250,35 @@ export function CrewManager({
       );
     } finally {
       setStatsToggling(null);
+    }
+  }
+
+  /** Läsrätt till kvällens avräkning. Kräver medarrangörskap, ger aldrig ändringsrätt. */
+  async function handleToggleSettlement(userId: string, next: boolean) {
+    const set = (value: boolean) =>
+      setCollaborators((prev) =>
+        prev.map((c) => (c.user_id === userId ? { ...c, can_view_settlement: value } : c))
+      );
+    setSettlementToggling(userId);
+    set(next);
+    try {
+      const res = await fetch(`/api/listings/${listingId}/collaborators/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ can_view_settlement: next }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error ?? t("errorUpdate"));
+        set(!next);
+        return;
+      }
+      toast.success(next ? t("settlementEnabled") : t("settlementRemoved"));
+    } catch {
+      toast.error(t("errorNetwork"));
+      set(!next);
+    } finally {
+      setSettlementToggling(null);
     }
   }
 
@@ -551,6 +585,26 @@ export function CrewManager({
                       <ShieldCheck size={13} />
                     )}
                     {c.can_manage ? t("manageOn") : t("manageOff")}
+                  </button>
+                )}
+                {settlementAvailable && c.can_manage && (
+                  <button
+                    onClick={() => handleToggleSettlement(c.user_id, !c.can_view_settlement)}
+                    disabled={settlementToggling === c.user_id}
+                    aria-pressed={c.can_view_settlement}
+                    title={t("settlementToggleTitle")}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition disabled:opacity-50 ${
+                      c.can_view_settlement
+                        ? "bg-[var(--usha-gold)] text-black"
+                        : "border border-[var(--usha-border)] text-[var(--usha-muted)] hover:text-[var(--usha-white)]"
+                    }`}
+                  >
+                    {settlementToggling === c.user_id ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Receipt size={13} />
+                    )}
+                    {c.can_view_settlement ? t("settlementOn") : t("settlementOff")}
                   </button>
                 )}
                 <button

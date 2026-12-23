@@ -47,6 +47,17 @@ export default async function CrewPage(props: { params: Promise<{ id: string }> 
       .order("created_at", { ascending: false }),
   ]);
 
+  // Egen fråga: innan migrationen är körd saknas kolumnen, och då ska crew-vyn
+  // fungera som vanligt utan växeln.
+  const { data: settlementRows, error: settlementErr } = await admin
+    .from("listing_collaborators")
+    .select("user_id, can_view_settlement")
+    .eq("listing_id", params.id)
+    .eq("status", "accepted");
+  const seesSettlement = new Set(
+    (settlementRows ?? []).filter((r) => r.can_view_settlement).map((r) => r.user_id)
+  );
+
   const ids = (collabs ?? []).map((c) => c.user_id);
   const profilesById = new Map<string, any>();
   if (ids.length) {
@@ -89,6 +100,7 @@ export default async function CrewPage(props: { params: Promise<{ id: string }> 
     can_scan: !!(c as { can_scan?: boolean }).can_scan,
     can_manage: !!(c as { can_manage?: boolean }).can_manage,
     can_view_stats: !!(c as { can_view_stats?: boolean }).can_view_stats,
+    can_view_settlement: seesSettlement.has(c.user_id),
     scan_eligible: canReceiveScan(
       profilesById.get(c.user_id)?.role,
       profilesById.get(c.user_id)?.tier
@@ -132,6 +144,7 @@ export default async function CrewPage(props: { params: Promise<{ id: string }> 
         initialCollaborators={collaborators}
         initialPendingInvites={pendingInvites}
         canDelegateScan={hostCanDelegateScan}
+        settlementAvailable={!settlementErr}
       />
     </div>
   );

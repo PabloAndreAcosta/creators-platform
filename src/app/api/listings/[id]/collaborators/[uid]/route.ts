@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canDelegateScan, canReceiveScan } from "@/lib/scan-access";
 import { canDelegateManage } from "@/lib/listings/manage-access";
+import { isMissingColumn } from "@/lib/listings/settlement-access";
 
 export async function DELETE(
   _req: NextRequest,
@@ -66,9 +67,10 @@ export async function PATCH(
   const hasScan = typeof body?.can_scan === "boolean";
   const hasManage = typeof body?.can_manage === "boolean";
   const hasViewStats = typeof body?.can_view_stats === "boolean";
-  if (!hasScan && !hasManage && !hasViewStats) {
+  const hasViewSettlement = typeof body?.can_view_settlement === "boolean";
+  if (!hasScan && !hasManage && !hasViewStats && !hasViewSettlement) {
     return NextResponse.json(
-      { error: "can_scan, can_manage or can_view_stats (boolean) is required" },
+      { error: "can_scan, can_manage, can_view_stats or can_view_settlement (boolean) is required" },
       { status: 400 }
     );
   }
@@ -133,6 +135,9 @@ export async function PATCH(
     update.can_view_stats = body.can_view_stats;
   }
 
+  // Insyn i avräkningen är ägarens val per medarrangör. Bara läsning.
+  if (hasViewSettlement) update.can_view_settlement = body.can_view_settlement;
+
   const { error } = await supabase
     .from("listing_collaborators")
     .update(update)
@@ -140,6 +145,9 @@ export async function PATCH(
     .eq("user_id", collaboratorUserId)
     .eq("status", "accepted");
 
+  if (hasViewSettlement && isMissingColumn(error)) {
+    return NextResponse.json({ error: "Insyn i avräkningen är inte påslagen än." }, { status: 503 });
+  }
   if (error) {
     return NextResponse.json({ error: "Could not update collaborator" }, { status: 500 });
   }

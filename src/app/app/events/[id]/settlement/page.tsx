@@ -12,6 +12,7 @@ import { passRedemptionRows } from "@/lib/passes/series-pass";
 import { feeBeforeSplit, splitEventRevenue } from "@/lib/settlements/split";
 import { EMPTY_SWISH, swishPartnerShareOre, swishTotalsByListing } from "@/lib/settlements/swish";
 import { allowedPartnerIds } from "@/lib/settlements/partners";
+import { settlementAccess } from "@/lib/listings/settlement-access";
 import { isMissingTable } from "@/lib/settlements/swish-payout";
 
 // Organizer settlement / payout report for one event. Read-only: it reconciles
@@ -26,24 +27,29 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: listing } = await supabase
+  // Ägaren, eller en medarrangör som ägaren gett läsrätt. Efter den här grinden
+  // läses kvällens siffror med service-role: RLS släpper bara fram ägaren.
+  const admin = createAdminClient();
+  const { data: listing } = await admin
     .from("listings")
     .select("id, title, user_id, venue_profile_id, event_date")
     .eq("id", params.id)
-    .eq("user_id", user.id)
-    .single();
+    .maybeSingle();
   if (!listing) notFound();
+  const access = await settlementAccess(admin, user.id, listing.id, listing.user_id);
+  if (access === "none") notFound();
+  const isOwner = access === "owner";
 
-  const { data: owner } = await supabase
+  const { data: owner } = await admin
     .from("profiles")
     .select("tier, creator_subcategory")
-    .eq("id", user.id)
+    .eq("id", listing.user_id)
     .maybeSingle();
   const commissionRate = getCreatorCommissionRate(owner?.tier ?? "gratis", owner?.creator_subcategory);
 
   // Swish-rader hålls utanför Stripe-delen (de pengarna ligger på banken) och
   // visas i en egen sektion nedan, med partnerns andel att reglera via bank.
-  const { data: bookings } = await supabase
+  const { data: bookings } = await admin
     .from("bookings")
     .select("status, amount_paid, platform_fee_amount, refund_amount, guest_count, credit_applied_ore")
     .eq("listing_id", listing.id)
@@ -77,8 +83,7 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
   // alltid null, och delningssektionen renderades aldrig för någon. Det syntes
   // först när ett test skapade ett riktigt delningsavtal.
   //
-  // Behörigheten är redan avgjord: listing hämtades ovan med
-  // .eq("user_id", user.id), så bara ägaren kommer hit.
+  // Behörigheten är redan avgjord av settlementAccess ovan.
   const { data: share } = await createAdminClient()
     .from("event_revenue_shares")
     .select("partner_profile_id, partner_percent, vat_rate, payout_delay_days, partner:profiles!partner_profile_id(id, full_name, company_name, company_verified_at, company_form, org_number, f_tax_verified_at, stripe_charges_enabled)")
@@ -112,7 +117,7 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
   // Har utbetalningen gjorts? Underlaget är halva svaret; den andra halvan är
   // om pengarna faktiskt lämnade kontot.
   const { data: payout } = share
-    ? await supabase
+    ? await admin
         .from("event_settlement_payouts")
         .select("status, amount_ore, paid_at, error")
         .eq("listing_id", listing.id)
@@ -123,7 +128,8 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
   // behövs även när inget avtal finns ännu, för att kunna säga VEM andelen
   // skulle gå till i formuläret.
   const adminDb = createAdminClient();
-  const candidateIds = [...(await allowedPartnerIds(adminDb, listing))];
+  // Formuläret är ägarens, så medarrangören behöver inga mottagare.
+  const candidateIds = isOwner ? [...(await allowedPartnerIds(adminDb, listing))] : [];
   const { data: candidateProfiles } = candidateIds.length
     ? await adminDb.from("profiles").select("id, full_name, company_name").in("id", candidateIds)
     : { data: [] as { id: string; full_name: string | null; company_name: string | null }[] };
@@ -211,6 +217,11 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
           <h1 className="text-xl font-bold">{t("heading")}</h1>
         </div>
         <p className="mb-6 text-sm text-[var(--usha-muted)]">{listing.title}</p>
+        {!isOwner && (
+          <p className="mb-6 rounded-xl border border-[var(--usha-border)] px-4 py-3 text-xs leading-relaxed text-[var(--usha-muted)]">
+            {t("readOnlyNote")}
+          </p>
+        )}
 
         <div className="divide-y divide-[var(--usha-border)] overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)]">
           {rows.map((r) => (
@@ -300,7 +311,7 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
                   ? t("payoutPaid", {
                       date: payout.paid_at ? new Date(payout.paid_at).toLocaleDateString("sv-SE") : "",
                     })
-                  : payout.status === "failed"
+                  : payout.status === "failed" && isOwner
                     ? t("payoutFailed", { error: payout.error ?? "" })
                     : payout.status === "dry_run"
                       ? t("payoutDryRun", { amount: `${kr(payout.amount_ore)} kr` })
@@ -317,7 +328,7 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
             <p className="mt-4 text-xs leading-relaxed text-[var(--usha-muted)]">{t("shareFooter")}</p>
           </section>
         )}
-        <ShareForm
+        {isOwner && <ShareForm
           listingId={listing.id}
           partnerOptions={partnerOptions}
           hasSales={harForsaljning}
@@ -346,7 +357,7 @@ export default async function SettlementPage(props: { params: Promise<{ id: stri
             partner: t("shareFormPartner"),
             partnerHint: t("shareFormPartnerHint"),
           }}
-        />
+        />}
       </div>
     </main>
   );
