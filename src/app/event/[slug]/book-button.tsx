@@ -269,11 +269,17 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
     </div>
   ) : null;
 
-  const rowClass = (active: boolean) =>
-    `flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition disabled:opacity-40 ${
+  // Valt = guld, klippkort = ljus ram (mörk i ljust läge). `/60` på en
+  // var()-färg ger ingen CSS i Tailwind 3, så det valda fick förut standardgrå
+  // ram: vit i mörkt läge och osynlig i ljust. Hela färger och color-mix här,
+  // annars ser klippkortens ram ut som ett val.
+  const rowClass = (active: boolean, highlight = false) =>
+    `flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm text-[var(--usha-white)] transition disabled:opacity-40 hover:border-[var(--usha-gold)] ${
       active
-        ? "border-[var(--usha-gold)]/60 bg-[var(--usha-gold)]/10 text-[var(--usha-white)]"
-        : "border-[var(--usha-border)] text-[var(--usha-white)] hover:border-[var(--usha-gold)]/40"
+        ? "border-[var(--usha-gold)] bg-[color-mix(in_srgb,var(--usha-gold)_10%,transparent)]"
+        : highlight
+          ? "border-[var(--usha-white)]"
+          : "border-[var(--usha-border)]"
     }`;
 
   const picker = hasTypes || passes.length > 0 ? (
@@ -295,11 +301,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
             key={tt.id}
             disabled={out}
             onClick={() => { setSelectedTypeId(tt.id); setSelectedPassId(null); }}
-            className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition disabled:opacity-40 ${
-              active
-                ? "border-[var(--usha-gold)]/60 bg-[var(--usha-gold)]/10 text-[var(--usha-white)]"
-                : "border-[var(--usha-border)] text-[var(--usha-white)] hover:border-[var(--usha-gold)]/40"
-            }`}
+            className={rowClass(active)}
           >
             <span className="font-medium">{tt.name}</span>
             <span className="text-[var(--usha-muted)]">
@@ -317,7 +319,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
           type="button"
           onClick={() => setPassesOpen((o) => !o)}
           aria-expanded={passesOpen}
-          className="flex w-full items-center justify-between rounded-xl border border-[var(--usha-border)] px-4 py-3 text-left text-sm text-[var(--usha-white)] transition hover:border-[var(--usha-gold)]/40"
+          className={rowClass(false, true)}
         >
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-medium">{t("passesHeading")}</span>
@@ -348,7 +350,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
           type="button"
           key={p.id}
           onClick={() => { setSelectedPassId(p.id); setQty(1); }}
-          className={`${rowClass(p.id === selectedPassId)} flex-col items-stretch gap-1.5`}
+          className={`${rowClass(p.id === selectedPassId, true)} flex-col items-stretch gap-1.5`}
         >
           <span className="font-medium">{p.title}</span>
           <span className="text-xs text-[var(--usha-muted)]">
