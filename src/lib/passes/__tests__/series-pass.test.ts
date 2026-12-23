@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isPassBooking, passRemaining, passBookingFields, passSavings, passSeriesIds, redemptionSlice, nextRedemptionSlice, storedOrLegacySlice, pickOccurrence } from "../series-pass";
+import { isPassBooking, passRemaining, passBookingFields, passSavings, passSeriesIds, redemptionSlice, nextRedemptionSlice, storedOrLegacySlice, pickOccurrence, visiblePasses, passLinkId } from "../series-pass";
 
 describe("klippkort på serie", () => {
   it("känner igen ett klippkort och räknar kvarvarande klipp", () => {
@@ -141,5 +141,35 @@ describe("klippets frysta värde", () => {
       .toEqual({ amount_paid: 6000, platform_fee_amount: 600, credit_applied_ore: 0 });
     expect(storedOrLegacySlice({ amount_paid_ore: null, platform_fee_ore: null, credit_ore: null }, card))
       .toEqual(redemptionSlice(card));
+  });
+});
+
+describe("dolda klippkort via länk", () => {
+  const julpris = { id: "28f68e3b-3cbd-45d8-a33b-4ed934a1881d", is_public: false };
+  const hafte = { id: "a1bf41d5-f727-403f-9710-2be94777f689", is_public: true };
+  const annatDolt = { id: "11111111-2222-3333-4444-555555555555", is_public: false };
+
+  it("visar bara publika kort utan länk", () => {
+    expect(visiblePasses([julpris, hafte, annatDolt], null)).toEqual([hafte]);
+  });
+
+  it("tar med det dolda kortet som länken pekar på, inga andra dolda", () => {
+    expect(visiblePasses([julpris, hafte, annatDolt], julpris.id)).toEqual([julpris, hafte]);
+  });
+
+  it("länk till ett publikt kort ändrar inget", () => {
+    expect(visiblePasses([julpris, hafte], hafte.id)).toEqual([hafte]);
+  });
+
+  it("is_public null räknas som dolt", () => {
+    expect(visiblePasses([{ id: "x", is_public: null }], null)).toEqual([]);
+  });
+
+  it("godtar bara uuid i ?kort=", () => {
+    expect(passLinkId(julpris.id)).toBe(julpris.id);
+    expect(passLinkId("x,is_public.eq.false")).toBeNull();
+    expect(passLinkId("")).toBeNull();
+    expect(passLinkId(undefined)).toBeNull();
+    expect(passLinkId([julpris.id, "y"])).toBe(julpris.id);
   });
 });
