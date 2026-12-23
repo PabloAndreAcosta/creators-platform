@@ -3,8 +3,13 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { MessageCircle, Mail, Search, Ticket } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { loadManagedBookings, managedListingIds } from "@/lib/listings/managed-listings";
 import { buildRoster, matchesStudent, type RosterBooking } from "@/lib/students/roster";
 import { saveStudentNote } from "./actions";
+
+const COLUMNS =
+  "id, listing_id, customer_id, guest_email, guest_name, status, scheduled_at, created_at, amount_paid, sessions_total, sessions_redeemed, pass_expires_at";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +19,7 @@ export async function generateMetadata() {
 }
 
 /**
- * Elevregistret: alla som köpt av mig, samlade per person — hur ofta de
+ * Elevregistret: alla som köpt av mig eller på annonser jag är medarrangör på, samlade per person — hur ofta de
  * kommer, vad de har kvar på sina klippkort och mina egna anteckningar.
  * Massutskick finns inte här: de går till Följare, som har sagt ja.
  */
@@ -30,23 +35,25 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: bookings }, { data: notes }] = await Promise.all([
+  const admin = createAdminClient();
+  const managedIds = await managedListingIds(admin, user.id);
+  const [{ data: bookings }, { data: notes }, managed] = await Promise.all([
     supabase
       .from("bookings")
-      .select(
-        "id, listing_id, customer_id, guest_email, guest_name, status, scheduled_at, created_at, amount_paid, sessions_total, sessions_redeemed, pass_expires_at"
-      )
+      .select(COLUMNS)
       .eq("creator_id", user.id)
       .order("created_at", { ascending: false })
       .limit(3000),
     supabase.from("student_notes").select("student_key, note").eq("owner_id", user.id),
+    loadManagedBookings<RosterBooking>(admin, user.id, managedIds, COLUMNS),
   ]);
-  const rows = (bookings ?? []) as RosterBooking[];
+  const rows = [...((bookings ?? []) as RosterBooking[]), ...managed];
   const listingIds = [...new Set(rows.map((b) => b.listing_id))];
   const customerIds = [...new Set(rows.map((b) => b.customer_id).filter((id): id is string => !!id))];
   const [{ data: listings }, { data: profiles }] = await Promise.all([
     listingIds.length
-      ? supabase.from("listings").select("id, title").in("id", listingIds)
+      ? // Service-role: RLS döljer avstängda annonser för medarrangören.
+        admin.from("listings").select("id, title").in("id", listingIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
     customerIds.length
       ? supabase.from("profiles").select("id, full_name").in("id", customerIds)
@@ -67,6 +74,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
     <main className="mx-auto min-h-screen max-w-4xl px-4 py-8 text-[var(--usha-white)]">
       <h1 className="text-2xl font-bold">{t("title")}</h1>
       <p className="mt-1 text-sm text-[var(--usha-muted)]">{t("subtitle", { n: roster.length })}</p>
+      {managed.length > 0 && <p className="mt-1 text-xs text-[var(--usha-muted)]">{t("includesManaged")}</p>}
 
       {roster.length > 0 && (
         <form method="get" className="mt-6 flex gap-2">

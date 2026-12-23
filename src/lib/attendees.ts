@@ -44,13 +44,19 @@ export type AttendanceKind = "ticket" | "pass" | "volunteer";
  * `clipRevenue` styr om klippets andel av kortet räknas som intäkt. Per kväll
  * är det rätt (det är kvällens del, samma som i avräkningen). Över alla event
  * är det fel, för där ligger hela kortköpet redan som intäkt på kortets rad.
+ *
+ * `scope` är antingen ägarens id (allt hos ägaren) eller en lista med annons-id.
+ * En medarrangör ska alltid läsas med listan: ägarens id hade gett klipp och pass
+ * från ägarens andra evenemang.
  */
 export async function loadExtraAttendance(
   admin: { from: (t: string) => any },
-  hostId: string,
+  scope: string | { listingIds: string[] },
   opts: { clipRevenue: boolean }
 ): Promise<BookingLike[]> {
   const rows: BookingLike[] = [];
+  const listingIds = typeof scope === "string" ? null : scope.listingIds;
+  if (listingIds && listingIds.length === 0) return rows;
 
   type ClipRow = {
     id: string;
@@ -59,10 +65,12 @@ export async function loadExtraAttendance(
     amount_paid_ore: number | null;
     booking: { customer_id: string | null; guest_name: string | null; guest_email: string | null } | null;
   };
-  const { data: clips } = await admin
+  const clipQuery = admin
     .from("pass_redemptions")
-    .select("id, listing_id, redeemed_at, amount_paid_ore, booking:bookings!inner(customer_id, guest_name, guest_email, creator_id)")
-    .eq("booking.creator_id", hostId);
+    .select("id, listing_id, redeemed_at, amount_paid_ore, booking:bookings!inner(customer_id, guest_name, guest_email, creator_id)");
+  const { data: clips } = await (listingIds
+    ? clipQuery.in("listing_id", listingIds)
+    : clipQuery.eq("booking.creator_id", scope));
   for (const c of (clips ?? []) as ClipRow[]) {
     rows.push({
       id: c.id,
@@ -86,11 +94,13 @@ export async function loadExtraAttendance(
     created_at: string;
     shift: { listing_id: string; starts_at: string; role: string; role_label: string | null; listing: { user_id: string } | null } | null;
   };
-  const { data: signups } = await admin
+  const signupQuery = admin
     .from("taxi_signups")
     .select("id, dancer_id, checked_in_at, created_at, shift:taxi_shifts!inner(listing_id, starts_at, role, role_label, listing:listings!inner(user_id))")
-    .eq("status", "booked")
-    .eq("shift.listing.user_id", hostId);
+    .eq("status", "booked");
+  const { data: signups } = await (listingIds
+    ? signupQuery.in("shift.listing_id", listingIds)
+    : signupQuery.eq("shift.listing.user_id", scope));
   for (const s of (signups ?? []) as SignupRow[]) {
     if (!s.shift) continue;
     rows.push({

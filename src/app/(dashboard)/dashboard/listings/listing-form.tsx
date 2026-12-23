@@ -241,6 +241,7 @@ export default function ListingForm({
                     ))}
                   </div>
                   <p className="mt-1.5 text-xs text-[var(--usha-muted)]">{t("passSeriesHint")}</p>
+                  <p className="mt-1 text-xs text-[var(--usha-muted)]">{t("passSeriesManagersHint")}</p>
                   <label htmlFor="pass_covers" className="mb-1.5 mt-3 block text-sm text-[var(--usha-muted)]">
                     {t("passCoversLabel")}
                   </label>
