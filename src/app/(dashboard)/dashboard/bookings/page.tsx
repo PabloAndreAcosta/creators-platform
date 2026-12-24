@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { loadManagedBookings, managedListingIds } from "@/lib/listings/managed-listings";
 import { stockholmToday } from "@/lib/time";
 import { KOMPLETTERING_FONSTER_DAGAR } from "@/lib/settlements/supplement";
 
@@ -36,6 +38,21 @@ const STATUS_LABELS: Record<string, { labelKey: string; className: string }> = {
   canceled: { labelKey: "statusCanceled", className: "bg-red-500/10 text-red-400" },
 };
 
+interface ManagedBooking {
+  id: string;
+  status: string;
+  scheduled_at: string;
+  listing_id: string;
+  customer_id: string | null;
+  guest_name: string | null;
+  guest_count: number | null;
+  notes: string | null;
+  special_requests: string | null;
+  amount_paid: number | null;
+  sessions_total: number | null;
+  sessions_redeemed: number | null;
+}
+
 export default async function BookingsPage() {
   const t = await getTranslations("bookingsPage");
   const supabase = await createClient();
@@ -62,6 +79,33 @@ export default async function BookingsPage() {
     )
     .eq("customer_id", user.id)
     .order("scheduled_at", { ascending: true });
+
+  // Bokningar på annonser man är medarrangör på, klippkort inräknade. Visas utan
+  // knappar: avbokning och återbetalning är ägarens, och åtgärderna i actions.ts
+  // kräver att man är säljaren.
+  const admin = createAdminClient();
+  const managed = (
+    await loadManagedBookings<ManagedBooking>(
+      admin,
+      user.id,
+      await managedListingIds(admin, user.id),
+      "id, status, scheduled_at, listing_id, customer_id, guest_name, guest_count, notes, special_requests, amount_paid, sessions_total, sessions_redeemed"
+    )
+  ).sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? ""));
+  const managedCustomerIds = [...new Set(managed.map((b) => b.customer_id).filter((id): id is string => !!id))];
+  const managedListings = [...new Set(managed.map((b) => b.listing_id))];
+  const [{ data: managedTitles }, { data: managedProfiles }] = await Promise.all([
+    managedListings.length
+      ? admin.from("listings").select("id, title").in("id", managedListings)
+      : { data: [] as { id: string; title: string }[] },
+    managedCustomerIds.length
+      ? admin.from("profiles").select("id, full_name").in("id", managedCustomerIds)
+      : { data: [] as { id: string; full_name: string | null }[] },
+  ]);
+  const managedTitle = new Map((managedTitles ?? []).map((l) => [l.id, l.title]));
+  const managedName = new Map((managedProfiles ?? []).map((p) => [p.id, p.full_name]));
+  const managedPerson = (b: ManagedBooking) =>
+    (b.customer_id ? managedName.get(b.customer_id) : null) || b.guest_name || t("fallbackPersonName");
 
   // Gather related listing and profile data
   const listingIds = Array.from(
@@ -269,6 +313,17 @@ export default async function BookingsPage() {
       personName: profileMap[b.customer_id] || t("fallbackPersonName"),
       type: "incoming" as const,
     })),
+    // Egna köp ligger redan bland de utgående.
+    ...managed
+      .filter((b) => b.customer_id !== user.id)
+      .map((b) => ({
+        id: b.id,
+        title: managedTitle.get(b.listing_id) || t("fallbackServiceTitle"),
+        status: b.status,
+        scheduledAt: b.scheduled_at,
+        personName: managedPerson(b),
+        type: "incoming" as const,
+      })),
     ...(outgoing ?? []).map((b) => ({
       id: b.id,
       title: listingMap[b.listing_id] || t("fallbackServiceTitle"),
@@ -282,7 +337,7 @@ export default async function BookingsPage() {
   const listContent = (
     <>
       {/* Incoming bookings (as creator) */}
-      <section className="mb-10">
+      <section className={hasIncoming || managed.length === 0 ? "mb-10" : "hidden"}>
         <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
           <Calendar size={18} className="text-[var(--usha-gold)]" />
           {t("incomingHeading")}
@@ -420,6 +475,67 @@ export default async function BookingsPage() {
           </div>
         )}
       </section>
+
+      {/* Bokningar där man är medarrangör: bara läsning */}
+      {managed.length > 0 && (
+        <section className="mb-10">
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-bold">
+            <Users size={18} className="text-[var(--usha-gold)]" />
+            {t("managedHeading")}
+          </h2>
+          <p className="mb-4 text-sm text-[var(--usha-muted)]">{t("managedNote")}</p>
+          <div className="space-y-3">
+            {managed.map((booking) => {
+              const status = STATUS_LABELS[booking.status] ?? STATUS_LABELS.pending;
+              return (
+                <div
+                  key={booking.id}
+                  className="rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-5"
+                >
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">
+                      {managedTitle.get(booking.listing_id) || t("fallbackServiceTitle")}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.className}`}>
+                      {t(status.labelKey)}
+                    </span>
+                    {!!booking.amount_paid && booking.amount_paid > 0 && (
+                      <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-medium text-green-400">
+                        <CreditCard size={10} />
+                        {t("paidBadge")}
+                      </span>
+                    )}
+                    {!!booking.sessions_total && booking.sessions_total > 0 && (
+                      <DanceCounter redeemed={booking.sessions_redeemed ?? 0} total={booking.sessions_total} />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--usha-muted)]">
+                    <span>{t("customerLabel", { name: managedPerson(booking) })}</span>
+                    <span className="flex items-center gap-1">
+                      <Clock size={12} />
+                      {formatDate(booking.scheduled_at)}
+                    </span>
+                    {(booking.guest_count ?? 1) > 1 && (
+                      <span className="flex items-center gap-1">
+                        <Users size={12} />
+                        {t("guestCount", { count: booking.guest_count ?? 1 })}
+                      </span>
+                    )}
+                  </div>
+                  {booking.notes && (
+                    <p className="mt-2 text-sm italic text-[var(--usha-muted)]">&ldquo;{booking.notes}&rdquo;</p>
+                  )}
+                  {booking.special_requests && (
+                    <p className="mt-1 text-sm italic text-[var(--usha-gold)]/80">
+                      {t("specialRequests", { requests: booking.special_requests })}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Outgoing bookings (as customer) */}
       <section>

@@ -10,6 +10,8 @@ import { checkListingLimit } from "@/lib/listings/limits";
 import { generateUniqueListingSlug } from "@/lib/listings/slug";
 import { resolveEventCity } from "@/lib/listings/city";
 import { extendPassesForCanceledEvening } from "@/lib/passes/expiry-extension";
+import { inheritSeriesManagers } from "@/lib/passes/inherit-managers";
+import { stockholmToday } from "@/lib/time";
 import { isAllowedPriceChange, isAllowedTicketPrice, minPriceError } from "@/lib/stripe/min-price";
 
 const CATEGORIES = ["dance", "music", "photo", "video", "design", "yoga", "fitness", "other"] as const;
@@ -185,6 +187,14 @@ export async function createListing(formData: FormData) {
 
   if (error || !listing) return { error: "Kunde inte skapa tjänsten. Försök igen." };
 
+  // Seriens medarrangörer ska kunna sköta kortet också, inte bara kvällarna.
+  await inheritSeriesManagers(createAdminClient(), {
+    passListingId: listing.id,
+    ownerId: user.id,
+    seriesIds: parsed.data.pass_series_ids ?? [],
+    today: stockholmToday(),
+  });
+
   // Auto-post to feed
   const priceText = parsed.data.price ? ` — ${parsed.data.price} kr` : "";
   await supabase.from("posts").insert({
@@ -248,13 +258,24 @@ export async function updateListing(id: string, formData: FormData) {
     return { error: "Serien hittades inte bland dina evenemang." };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("listings")
     .update({ ...parsed.data, listing_type: resolvedListingType })
     .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .select("id");
 
   if (error) return { error: "Kunde inte uppdatera tjänsten. Försök igen." };
+
+  // Bara om raden verkligen är ens egen: hjälparen skriver med service-role.
+  if (updated?.length) {
+    await inheritSeriesManagers(createAdminClient(), {
+      passListingId: id,
+      ownerId: user.id,
+      seriesIds: parsed.data.pass_series_ids ?? [],
+      today: stockholmToday(),
+    });
+  }
 
   revalidatePath("/dashboard/listings");
   revalidatePath("/dashboard");

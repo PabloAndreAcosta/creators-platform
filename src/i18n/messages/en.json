@@ -1926,6 +1926,8 @@
     "viewListLabel": "List",
     "viewCalendarLabel": "Calendar",
     "incomingHeading": "Incoming bookings",
+    "managedHeading": "Where you are a co-organizer",
+    "managedNote": "Cancellations and refunds are handled by the listing's owner.",
     "myBookingsHeading": "My bookings",
     "myQueueHeading": "My queue spots",
     "fallbackServiceTitle": "Service",
@@ -3854,6 +3856,7 @@
     "events": "Events",
     "pageTitle": "Stats – overview",
     "acrossAllEvents": "Across all your {count} events",
+    "includesManaged": "Including {count} where you are a co-organizer. Returning guests are only counted within events you have access to.",
     "cardUniqueAttendees": "Unique attendees",
     "cardReturning": "Returning ({rate}%)",
     "cardNew": "New",
@@ -4436,6 +4439,7 @@
   "listingForm": {
     "passSeriesLabel": "Valid as a ticket for series",
     "passSeriesHint": "Tick every series the pass covers — the QR is scanned at the door, one clip per night. No series ticked means the pass is redeemed by hand in the bookings list.",
+    "passSeriesManagersHint": "The series' co-organizers also become co-organizers of the pass, if they are on every upcoming night.",
     "passCoversLabel": "One clip gives access to",
     "passCoversPlaceholder": "e.g. Everything: practica + workshop + social",
     "passReferencePriceLabel": "Regular price per night (optional)",
@@ -5709,6 +5713,7 @@
   "studentsPage": {
     "title": "Students",
     "subtitle": "{n, plural, one {# person has bought from you} other {# people have bought from you}}",
+    "includesManaged": "This also includes buyers on listings where you are a co-organizer. The owner can't see your notes, and you can't see theirs.",
     "searchPlaceholder": "Search name, email or what they bought",
     "search": "Search",
     "empty": "Everyone who buys from you – tickets, lessons and passes – gathers here, one row per person.",

@@ -1926,6 +1926,8 @@
     "viewListLabel": "Lista",
     "viewCalendarLabel": "Calendario",
     "incomingHeading": "Reservas entrantes",
+    "managedHeading": "Donde eres coorganizador",
+    "managedNote": "Las cancelaciones y los reembolsos los gestiona el propietario del anuncio.",
     "myBookingsHeading": "Mis reservas",
     "myQueueHeading": "Mis lugares en lista de espera",
     "fallbackServiceTitle": "Servicio",
@@ -3854,6 +3856,7 @@
     "events": "Eventos",
     "pageTitle": "Estadísticas – resumen",
     "acrossAllEvents": "En todos tus {count} eventos",
+    "includesManaged": "Incluye {count} donde eres coorganizador. Los asistentes recurrentes solo se cuentan dentro de los eventos a los que tienes acceso.",
     "cardUniqueAttendees": "Asistentes únicos",
     "cardReturning": "Recurrentes ({rate}%)",
     "cardNew": "Nuevos",
@@ -4436,6 +4439,7 @@
   "listingForm": {
     "passSeriesLabel": "Válido como entrada para la serie",
     "passSeriesHint": "Marca cada serie que cubre el bono: el QR se escanea en la puerta, un uso por noche. Sin ninguna serie marcada, el bono se canjea a mano en la lista de reservas.",
+    "passSeriesManagersHint": "Los coorganizadores de la serie también lo serán del bono, si lo son en todas las próximas noches.",
     "passCoversLabel": "Cada uso da acceso a",
     "passCoversPlaceholder": "p. ej. Todo: practica + taller + social",
     "passReferencePriceLabel": "Precio normal por noche (opcional)",
@@ -5709,6 +5713,7 @@
   "studentsPage": {
     "title": "Alumnos",
     "subtitle": "{n, plural, one {# persona te ha comprado} other {# personas te han comprado}}",
+    "includesManaged": "También incluye a quienes compraron en anuncios donde eres coorganizador. El propietario no ve tus notas y tú no ves las suyas.",
     "searchPlaceholder": "Busca nombre, correo o lo que compraron",
     "search": "Buscar",
     "empty": "Aquí se reúnen todos los que te compran – entradas, clases y bonos – una fila por persona.",

@@ -1926,6 +1926,8 @@
     "viewListLabel": "Lista",
     "viewCalendarLabel": "Kalender",
     "incomingHeading": "Inkommande bokningar",
+    "managedHeading": "Där du är medarrangör",
+    "managedNote": "Avbokning och återbetalning sköts av den som äger annonsen.",
     "myBookingsHeading": "Mina bokningar",
     "myQueueHeading": "Mina köplatser",
     "fallbackServiceTitle": "Tjänst",
@@ -3854,6 +3856,7 @@
     "events": "Evenemang",
     "pageTitle": "Statistik – översikt",
     "acrossAllEvents": "Över alla dina {count} event",
+    "includesManaged": "Inklusive {count} där du är medarrangör. Återkommande räknas bara inom evenemang du har tillgång till.",
     "cardUniqueAttendees": "Unika deltagare",
     "cardReturning": "Återkommande ({rate}%)",
     "cardNew": "Nya",
@@ -4436,6 +4439,7 @@
   "listingForm": {
     "passSeriesLabel": "Gäller som biljett på serie",
     "passSeriesHint": "Bocka i varje serie kortet ska gälla på — QR-koden skannas i dörren, ett klipp per kväll. Ingen serie ibockad betyder att kortet löses in för hand i bokningslistan.",
+    "passSeriesManagersHint": "Seriens medarrangörer blir också medarrangörer på kortet, om de är det på alla kommande kvällar.",
     "passCoversLabel": "Ett klipp ger tillträde till",
     "passCoversPlaceholder": "t.ex. Allt: practica + workshop + social",
     "passReferencePriceLabel": "Ordinarie pris per kväll (valfritt)",
@@ -5709,6 +5713,7 @@
   "studentsPage": {
     "title": "Elever",
     "subtitle": "{n, plural, one {# person har köpt av dig} other {# personer har köpt av dig}}",
+    "includesManaged": "Här ingår även köpare på annonser där du är medarrangör. Dina anteckningar syns inte för ägaren, och du ser inte ägarens.",
     "searchPlaceholder": "Sök namn, e-post eller vad de köpt",
     "search": "Sök",
     "empty": "Här samlas alla som köper av dig – biljetter, lektioner och klippkort – med en rad per person.",
