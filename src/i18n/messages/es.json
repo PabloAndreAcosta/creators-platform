@@ -6249,5 +6249,31 @@
     "partialBody2": ".",
     "moreLead": "Más información sobre cómo tratamos los datos personales en nuestra",
     "moreLink": "política de privacidad"
+  },
+  "appStart": {
+    "metaTitle": "Próximas noches",
+    "login": "Iniciar sesión",
+    "heading": "Próximas noches",
+    "when": "{date}, {time} h",
+    "buy": "Comprar entrada, {price} kr",
+    "buyFrom": "Comprar entrada, desde {price} kr",
+    "free": "Conseguir entrada gratis",
+    "view": "Ver la noche",
+    "price": "{price} kr",
+    "priceFrom": "desde {price} kr",
+    "priceFree": "Gratis",
+    "soldOut": "Agotado",
+    "cancelled": "Cancelado",
+    "more": "Ver las {count} noches",
+    "emptyTitle": "No hay noches por ahora",
+    "emptyBody": "Las nuevas noches aparecerán aquí en cuanto se publiquen.",
+    "emptyCta": "Ver todo en Usha",
+    "haveTitle": "¿Ya tienes entradas?",
+    "haveBody": "Inicia sesión y verás aquí tus entradas y bonos. Si compraste sin cuenta, la entrada está en tu correo.",
+    "signup": "Crear cuenta",
+    "navLabel": "Menú",
+    "navEvenings": "Noches",
+    "navTickets": "Entradas",
+    "navProfile": "Perfil"
   }
 }

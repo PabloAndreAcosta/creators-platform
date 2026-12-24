@@ -7,8 +7,20 @@ import { REF_COOKIE, REF_COOKIE_MAX_AGE, normalizeRefCode } from "@/lib/affiliat
 import { createAdminClient } from "@/lib/supabase/admin";
 import { UTM_COOKIE, UTM_COOKIE_MAX_AGE, readUtmFromParams, hasUtm, serializeUtm } from "@/lib/analytics/utm";
 import { decidePublicCache, anonymousCacheUrl, stripAnonParam, stripLangParam, CDN_CACHE_CONTROL } from "@/lib/cache/public-pages";
+import { nativeStartUrl, NATIVE_START_HEADERS } from "@/lib/cache/native-start";
 
 export async function middleware(request: NextRequest) {
+  // 0. Butiksappen öppnar "/" men ska till sin egen startskärm. Måste ligga
+  //    före edge-cachen nedan (skälen i src/lib/cache/native-start.ts).
+  const nativeStart = nativeStartUrl({
+    method: request.method,
+    url: request.nextUrl,
+    userAgent: request.headers.get("user-agent"),
+  });
+  if (nativeStart) {
+    return NextResponse.redirect(nativeStart, { status: 307, headers: NATIVE_START_HEADERS });
+  }
+
   // 1. Ensure locale cookie exists. A cookieless visitor gets their device
   //    language (sv/en/es); when nothing matches, real visitors fall back to
   //    English and crawlers to Swedish (the .se site's canonical language).

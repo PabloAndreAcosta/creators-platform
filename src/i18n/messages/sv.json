@@ -6249,5 +6249,31 @@
     "partialBody2": ".",
     "moreLead": "Mer om hur vi hanterar personuppgifter finns i vår",
     "moreLink": "integritetspolicy"
+  },
+  "appStart": {
+    "metaTitle": "Kommande kvällar",
+    "login": "Logga in",
+    "heading": "Kommande kvällar",
+    "when": "{date} kl. {time}",
+    "buy": "Köp biljett, {price} kr",
+    "buyFrom": "Köp biljett, från {price} kr",
+    "free": "Hämta gratis biljett",
+    "view": "Se kvällen",
+    "price": "{price} kr",
+    "priceFrom": "från {price} kr",
+    "priceFree": "Gratis",
+    "soldOut": "Slutsålt",
+    "cancelled": "Inställt",
+    "more": "Se alla {count} kvällar",
+    "emptyTitle": "Inga kvällar just nu",
+    "emptyBody": "Nya kvällar dyker upp här så snart de läggs ut.",
+    "emptyCta": "Se allt på Usha",
+    "haveTitle": "Har du redan biljetter?",
+    "haveBody": "Logga in så ligger biljetter och klipp här. Köpte du utan konto finns biljetten i din mejl.",
+    "signup": "Skapa konto",
+    "navLabel": "Meny",
+    "navEvenings": "Kvällar",
+    "navTickets": "Biljetter",
+    "navProfile": "Profil"
   }
 }
