@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import { ArrowRight, Ticket } from "lucide-react";
 
-type Ns = "forCreators" | "forVenues" | "forAudience";
+// Säljsidorna för kreatörer och lokaler har egna sidor sedan 2026-12-24.
+type Ns = "forAudience";
 
 /** Shared hero for the three perspective pages: H1 + value sub + ONE primary
  *  CTA, copy driven by the page's namespace. `wedge` shows a subtle reassurance

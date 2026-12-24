@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { USHA_MARK_PNG } from "./og-logo";
 
 export const runtime = "edge";
-export const alt = "Usha Platform — Skapa event, sälj biljetter, checka in i dörren";
+export const alt = "Usha Platform — Allt för din kväll på ett ställe";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -33,11 +33,13 @@ export default function OpengraphImage() {
           <img src={USHA_MARK_PNG} alt="" width={138} height={96} />
           <div style={{ fontSize: 56, fontWeight: 800 }}>Usha Platform</div>
         </div>
-        <div style={{ display: "flex", fontSize: 66, fontWeight: 800, lineHeight: 1.05, maxWidth: 1000 }}>
-          Skapa event. Sälj biljetter. Checka in i dörren.
+        {/* Två rader med flit: automatisk radbrytning lämnade "ställe" ensamt. */}
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 88, fontWeight: 800, lineHeight: 1.05 }}>
+          <span>Allt för din kväll</span>
+          <span>på ett ställe</span>
         </div>
         <div style={{ display: "flex", fontSize: 32, color: "#8b8b8b", marginTop: 30 }}>
-          Tryggt med BankID &amp; Stripe · usha.se
+          Biljetter, lokaler och kvällar att gå på · usha.se
         </div>
       </div>
     ),

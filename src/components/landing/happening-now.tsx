@@ -5,12 +5,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { BROWSABLE_TYPES } from "@/lib/listings/browse";
 import { todayStockholm } from "@/lib/listings/time-window";
+import { H2 } from "./styles";
 import { groupHappenings, type Happening, type HappeningRow } from "@/lib/landing/happening";
 
 const DATE_LOCALES: Record<string, string> = { sv: "sv-SE", en: "en-GB", es: "es-ES" };
 
 /** Serierna som går just nu, som exempel på vad plattformen används till. Tomt utbud: inget avsnitt. */
-export async function HappeningNow() {
+export async function HappeningNow({ title }: { title?: string } = {}) {
   const t = await getTranslations("homePage.happening");
   const locale = await getLocale();
   const today = todayStockholm();
@@ -53,7 +54,7 @@ export async function HappeningNow() {
 
   return (
     <section>
-      <h2 className="text-xl font-semibold tracking-[-0.01em] lg:text-3xl">{t("title")}</h2>
+      <h2 className={H2}>{title ?? t("title")}</h2>
       <ul className="mt-3 lg:mt-8 lg:grid lg:grid-cols-2 lg:gap-6">
         {items.map((h) => (
           <li key={h.key} className="border-t border-[var(--usha-border)] lg:border-t-0">

@@ -85,7 +85,7 @@ export const DEFAULT_OG_IMAGE = {
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: "Usha Platform — Skapa event, sälj biljetter, checka in i dörren",
+  alt: "Usha Platform — Allt för din kväll på ett ställe",
 };
 
 export type IndexableOptions = {

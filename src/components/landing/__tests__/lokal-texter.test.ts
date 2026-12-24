@@ -31,7 +31,17 @@ describe("texterna säger samma sak som koden", () => {
     for (const l of LOCALES) {
       expect(all(get(msgs[l], "forCreators")), l).not.toMatch(/\b8\s?%/);
     }
-    expect(get(msgs.sv, "forCreators.hero.sub")).toContain("3,5 % + 3,50 kr");
+    // Satsen och exemplet räknas ur PLATFORM_COMMISSION på sidan. Inga siffror i texten.
+    for (const l of LOCALES) {
+      expect(get(msgs[l], "forCreators.price.body"), l).toContain("{fee}");
+      expect(all(get(msgs[l], "forCreators")), l).not.toMatch(/\d/);
+    }
+  });
+
+  it("säljsidorna lovar inte Swish, som bara finns på Ushas egna kvällar", () => {
+    for (const l of LOCALES) {
+      for (const ns of ["forCreators", "forVenues"]) expect(all(get(msgs[l], ns)), `${l} ${ns}`).not.toMatch(/swish/i);
+    }
   });
 
   it("vitmärkningen bär inget Premium-märke", () => {
