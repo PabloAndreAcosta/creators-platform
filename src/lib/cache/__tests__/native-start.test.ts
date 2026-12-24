@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: vi.fn(
 import { middleware } from "@/middleware";
 import { AUTH_COOKIE_NAME } from "@/lib/supabase/cookie-options";
 import { CACHEABLE_PATHS, decidePublicCache } from "../public-pages";
-import { NATIVE_START_PATH } from "../native-start";
+import { ALL_EVENINGS_PATH, NATIVE_START_PATH } from "../native-start";
 
 const WEBB = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36";
 const APP = `${WEBB} UshaPlatformApp`;
@@ -74,5 +74,31 @@ describe("startsidan: appen och webben får aldrig varandras sida", () => {
       decidePublicCache({ method: "GET", pathname: "/start", searchParams: new URLSearchParams(), cookieNames: [], locale: "sv" }),
     ).toMatchObject({ cacheable: false });
     expect((await anrop("/start", WEBB)).headers.get("vercel-cdn-cache-control")).toBeNull();
+  });
+
+  it("appens lista har egen adress som aldrig cachas", async () => {
+    expect(CACHEABLE_PATHS.has(ALL_EVENINGS_PATH)).toBe(false);
+    for (const ua of [APP, WEBB]) {
+      const res = await anrop(ALL_EVENINGS_PATH, ua);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("vercel-cdn-cache-control")).toBeNull();
+      expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    }
+  });
+
+  it("webbens /upplevelser ger samma cachenyckel för app och webbläsare", async () => {
+    const [app, webb] = await Promise.all([anrop("/upplevelser", APP), anrop("/upplevelser", WEBB)]);
+    expect(app.headers.get("x-middleware-rewrite")).toBe(webb.headers.get("x-middleware-rewrite"));
+  });
+
+  it("kvällens sida cachas inte, så den får anpassas efter appen", () => {
+    // Tillbaka-raden (native-back-bar.tsx) renderas efter user agent på servern.
+    // Läggs /event till i cachen måste raden bort först.
+    for (const p of ["/event/the-lab-torsdag", "/event/x"]) {
+      expect(
+        decidePublicCache({ method: "GET", pathname: p, searchParams: new URLSearchParams(), cookieNames: [], locale: "sv" }),
+      ).toMatchObject({ cacheable: false, reason: "path" });
+    }
+    expect([...CACHEABLE_PATHS].some((p) => p.startsWith("/event"))).toBe(false);
   });
 });

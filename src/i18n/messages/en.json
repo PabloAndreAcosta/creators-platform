@@ -6278,6 +6278,9 @@
     "navLabel": "Menu",
     "navEvenings": "Nights",
     "navTickets": "Tickets",
-    "navProfile": "Profile"
+    "navProfile": "Profile",
+    "allTitle": "All nights",
+    "toStart": "Back to start",
+    "back": "Back"
   }
 }

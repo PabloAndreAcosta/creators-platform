@@ -1,6 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { BENIFEX_OFFER_URL, showBenifex } from "@/lib/benify/offer";
 import { getCurrentUser } from "@/lib/supabase/current-user";
+import { headers } from "next/headers";
+import { NativeBackBar } from "@/components/app-start/native-back-bar";
+import { ALL_EVENINGS_PATH } from "@/lib/cache/native-start";
+import { isNativeUserAgent } from "@/lib/native-return";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadPreviewableDraft } from "@/lib/listings/draft-preview";
@@ -456,6 +460,12 @@ export default async function EventPage(props: Params) {
 
   const { listing, host, venue, more, moreDates, isDraft, theme } = data;
 
+  // Butiksappen får en tillbaka-rad. Sidan cachas aldrig (den läser
+  // inloggningen), så svaret får bero på user agent här. Raden är appens och
+  // står på besökarens språk, även när värden låst kvällens språk.
+  const inNativeApp = isNativeUserAgent((await headers()).get("user-agent"));
+  const backLabel = inNativeApp ? (await getTranslations("appStart"))("back") : "";
+
   // Klippkort på serien ("5 kvällar") säljs som ett alternativ bredvid
   // kvällens biljetter. Kortet är en egen annons (package) kopplad till en
   // eller flera serier, så pris och antal ändras i kreatörens tjänstelista.
@@ -823,6 +833,7 @@ export default async function EventPage(props: Params) {
     )}
     <NextIntlClientProvider locale={eventLocale} messages={messages}>
     <main className="min-h-screen bg-[var(--usha-black)] text-[var(--usha-white)]">
+      {inNativeApp && <NativeBackBar label={backLabel} fallback={user ? "/app" : ALL_EVENINGS_PATH} />}
       {isDraft && (
         <div
           role="status"

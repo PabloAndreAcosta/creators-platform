@@ -9,8 +9,12 @@
  */
 export const NATIVE_UA_MARKER = "UshaPlatformApp";
 
+export function isNativeUserAgent(userAgent: string | null | undefined): boolean {
+  return (userAgent ?? "").includes(NATIVE_UA_MARKER);
+}
+
 export function isNativeAppRequest(req: Request): boolean {
-  return (req.headers.get("user-agent") ?? "").includes(NATIVE_UA_MARKER);
+  return isNativeUserAgent(req.headers.get("user-agent"));
 }
 
 /** https://usha.se/app/tickets?x=1 → https://usha.se/till-appen?till=%2Fapp%2Ftickets%3Fx%3D1 */

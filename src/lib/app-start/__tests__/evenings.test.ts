@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickStartEvenings, MAX_ROWS, MAX_ROWS_PER_SERIES, type EveningRow } from "../evenings";
+import { eveningsByMonth, pickStartEvenings, MAX_ROWS, MAX_ROWS_PER_SERIES, type EveningRow } from "../evenings";
 import { splitEveningTitle } from "@/lib/listings/evening-title";
 
 const NOW = new Date("2027-01-01T12:00:00Z");
@@ -83,6 +83,36 @@ describe("pickStartEvenings", () => {
     expect(
       pickStartEvenings([kvall({ id: "x", event_date: "2026-12-01" }), kvall({ id: "y", event_date: null })], NOW).hero,
     ).toBeNull();
+  });
+});
+
+describe("eveningsByMonth", () => {
+  it("visar varje kväll, även när serien har fler än startskärmens tak", () => {
+    const l = [
+      ...serie("zouk", ["2027-02-09", "2027-02-16"]),
+      ...serie("lab", ["2027-02-04", "2027-01-07", "2027-01-14", "2027-01-21", "2027-01-28"]),
+    ];
+    const months = eveningsByMonth(l, NOW);
+    expect(months.map((m) => [m.month, m.evenings.map((e) => e.date.slice(8))])).toEqual([
+      ["2027-01", ["07", "14", "21", "28"]],
+      ["2027-02", ["04", "09", "16"]],
+    ]);
+  });
+
+  it("listan har exakt så många kvällar som startskärmens räknare säger", () => {
+    const l = [
+      ...serie("lab", ["2026-12-01", "2027-01-07", "2027-01-14", "2028-01-06"]),
+      kvall({ id: "i", event_date: "2027-01-21", title: "INSTÄLLT: The Lab Torsdag" }),
+      kvall({ id: "d", event_date: null }),
+    ];
+    const months = eveningsByMonth(l, NOW);
+    expect(months.flatMap((m) => m.evenings)).toHaveLength(pickStartEvenings(l, NOW).total);
+    // Samma månad två olika år är två grupper.
+    expect(months.map((m) => m.month)).toEqual(["2027-01", "2028-01"]);
+  });
+
+  it("är tom när inget är på gång", () => {
+    expect(eveningsByMonth([], NOW)).toEqual([]);
   });
 });
 
