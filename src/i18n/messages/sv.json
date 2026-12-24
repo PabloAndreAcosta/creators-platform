@@ -676,9 +676,9 @@
       "seeAll": "Se allt"
     },
     "meta": {
-      "title": "Usha Platform — Skapa event, sälj biljetter, checka in i dörren",
-      "description": "Verktygen för dig som håller i kvällen: biljetter, klippkort, incheckning i dörren och avräkning med lokalen. Publiken hittar vad som händer. Tryggt med BankID och Stripe.",
-      "ogDescription": "Sälj biljetter till dina kvällar, checka in i dörren och gör upp med lokalen. Tryggt med BankID och Stripe."
+      "title": "Usha Platform — Allt för din kväll på ett ställe",
+      "description": "Sälj biljetter till dina kvällar, fyll din lokal eller hitta något att gå på. Biljetter, klippkort, incheckning i dörren och avräkning på ett ställe. Gratis att börja.",
+      "ogDescription": "För den som arrangerar, den som har en lokal och den som vill gå ut. Gratis att börja."
     },
     "nav": {
       "ecosystem": "Ekosystemet",
@@ -714,16 +714,8 @@
       "downloadApp": "Ladda ner appen",
       "installed": "Appen är installerad",
       "iosHelp": "iPhone (Safari): tryck på Dela-ikonen → \"Lägg till på hemskärmen\".",
-      "otherHelp": "Öppna webbläsarens meny (⋮) → \"Installera app\" / \"Lägg till på startskärmen\"."
-    },
-    "hero": {
-      "badge": "Kuraterat och BankID-verifierat",
-      "headlinePart1": "Där kreatörer, platser och",
-      "headlinePart2": "publik möts",
-      "description": "Usha Platform är kretsloppet som får Sveriges kreativa liv att snurra – kreatörer hittar uppdrag, platser fyller sin kalender, och publiken upptäcker upplevelser att minnas. Tryggt med BankID och Stripe.",
-      "ctaPrimary": "Kom igång gratis",
-      "ctaSecondary": "Utforska upplevelser",
-      "eventsCta": "Se evenemang"
+      "otherHelp": "Öppna webbläsarens meny (⋮) → \"Installera app\" / \"Lägg till på startskärmen\".",
+      "homeScreenCta": "Lägg Usha på hemskärmen"
     },
     "ecosystem": {
       "title": "Så hänger",
@@ -995,14 +987,53 @@
       "venueDesc": "Fyll kalendern med kuraterade kreatörer",
       "audienceLabel": "Jag vill uppleva",
       "audienceDesc": "Upptäck upplevelser nära dig"
+    }
+  },
+  "homePage": {
+    "signup": "Skapa konto gratis",
+    "hero": {
+      "title": "Allt för din kväll på ett ställe",
+      "lead": "Usha hjälper kreatörer att sälja biljetter, lokaler att fylla kalendern och publiken att hitta dit.",
+      "evenings": "Se kvällarna",
+      "imageAlt": "Baren på Bacchi Syre i Gamla stan"
     },
-    "signupCta": {
-      "title": "Skaffa konto – det är gratis",
-      "description": "Ett konto räcker för allt: köpa biljetter, följa arrangörer, och sälja själv den dagen du vill."
+    "paths": {
+      "label": "Välj vad som passar dig",
+      "creatorTitle": "Jag arrangerar",
+      "creatorBody": "Sälj biljetter och sköt insläppet",
+      "venueTitle": "Jag har en lokal",
+      "venueBody": "Få in arrangörer du själv godkänner",
+      "audienceTitle": "Jag vill gå ut",
+      "audienceBody": "Biljetter och klippkort på ett ställe"
     },
-    "homeCta": {
-      "title": "Hitta din plats i kretsloppet",
-      "description": "Tre grupper som förstärker varandra. Välj din ingång."
+    "steps": {
+      "title": "Så blir en kväll till",
+      "venueTitle": "Lokalen säger ja",
+      "venueBody": "Arrangören lägger upp kvällen, lokalen godkänner.",
+      "ticketsTitle": "Kreatören säljer biljetter",
+      "ticketsBody": "Med egen länk, klippkort och kortbetalning.",
+      "doorTitle": "Publiken visar biljetten i dörren",
+      "doorBody": "En skanning, sedan är det dags att dansa.",
+      "splitTitle": "Intäkten delas",
+      "splitBody": "Uträkningen är klar efter kvällen."
+    },
+    "happening": {
+      "title": "Händer på Usha nu",
+      "manyDays": "Flera dagar i veckan",
+      "daysFrom": "{days} från {date}",
+      "weekdays": {
+        "0": "Söndagar",
+        "1": "Måndagar",
+        "2": "Tisdagar",
+        "3": "Onsdagar",
+        "4": "Torsdagar",
+        "5": "Fredagar",
+        "6": "Lördagar"
+      }
+    },
+    "price": {
+      "title": "Gratis att börja",
+      "body": "Du betalar {rate} + {fixed} per såld biljett. Ingen månadsavgift, och gratisbiljetter kostar inget."
     }
   },
   "serverNotifications": {

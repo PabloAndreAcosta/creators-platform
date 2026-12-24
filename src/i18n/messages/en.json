@@ -676,9 +676,9 @@
       "seeAll": "See all"
     },
     "meta": {
-      "title": "Usha Platform — Create events, sell tickets, check in at the door",
-      "description": "The tools for whoever runs the night: tickets, punch cards, door check-in and settlement with the venue. Audiences find what's on. Safe with BankID and Stripe.",
-      "ogDescription": "Sell tickets to your nights, check people in at the door and settle with the venue. Safe with BankID and Stripe."
+      "title": "Usha Platform — Everything for your night in one place",
+      "description": "Sell tickets to your nights, fill your venue or find something to go to. Tickets, punch cards, door check-in and settlement in one place. Free to get started.",
+      "ogDescription": "For those who run events, those who have a venue and those who want to go out. Free to get started."
     },
     "nav": {
       "ecosystem": "Ecosystem",
@@ -714,16 +714,8 @@
       "downloadApp": "Download the app",
       "installed": "App installed",
       "iosHelp": "iPhone (Safari): tap the Share icon → \"Add to Home Screen\".",
-      "otherHelp": "Open your browser menu (⋮) → \"Install app\" / \"Add to Home screen\"."
-    },
-    "hero": {
-      "badge": "Curated and BankID-verified",
-      "headlinePart1": "Where creators, venues and",
-      "headlinePart2": "audiences meet",
-      "description": "Usha Platform is the cycle that keeps Sweden’s creative life spinning – creators find work, venues fill their calendars, and audiences discover experiences to remember. Safe with BankID and Stripe.",
-      "ctaPrimary": "Get started for free",
-      "ctaSecondary": "Explore experiences",
-      "eventsCta": "See events"
+      "otherHelp": "Open your browser menu (⋮) → \"Install app\" / \"Add to Home screen\".",
+      "homeScreenCta": "Add Usha to your home screen"
     },
     "ecosystem": {
       "title": "How it fits",
@@ -995,14 +987,53 @@
       "venueDesc": "Fill your calendar with curated creators",
       "audienceLabel": "I want to experience",
       "audienceDesc": "Discover experiences near you"
+    }
+  },
+  "homePage": {
+    "signup": "Create a free account",
+    "hero": {
+      "title": "Everything for your night in one place",
+      "lead": "Usha helps creators sell tickets, venues fill their calendar and audiences find their way there.",
+      "evenings": "See what's on",
+      "imageAlt": "The bar at Bacchi Syre in Stockholm's Old Town"
     },
-    "signupCta": {
-      "title": "Create an account – it's free",
-      "description": "One account covers everything: buy tickets, follow organisers, and sell your own the day you want to."
+    "paths": {
+      "label": "Choose what fits you",
+      "creatorTitle": "I run events",
+      "creatorBody": "Sell tickets and handle the door",
+      "venueTitle": "I have a venue",
+      "venueBody": "Bring in organisers you approve yourself",
+      "audienceTitle": "I want to go out",
+      "audienceBody": "Tickets and punch cards in one place"
     },
-    "homeCta": {
-      "title": "Find your place in the cycle",
-      "description": "Three groups that strengthen each other. Pick your way in."
+    "steps": {
+      "title": "How a night comes together",
+      "venueTitle": "The venue says yes",
+      "venueBody": "The organiser posts the night, the venue approves it.",
+      "ticketsTitle": "The creator sells tickets",
+      "ticketsBody": "With their own link, punch cards and card payments.",
+      "doorTitle": "Guests show their ticket at the door",
+      "doorBody": "One scan, then it's time to dance.",
+      "splitTitle": "The income is shared",
+      "splitBody": "The figures are ready after the night."
+    },
+    "happening": {
+      "title": "On Usha right now",
+      "manyDays": "Several days a week",
+      "daysFrom": "{days} from {date}",
+      "weekdays": {
+        "0": "Sundays",
+        "1": "Mondays",
+        "2": "Tuesdays",
+        "3": "Wednesdays",
+        "4": "Thursdays",
+        "5": "Fridays",
+        "6": "Saturdays"
+      }
+    },
+    "price": {
+      "title": "Free to get started",
+      "body": "You pay {rate} + {fixed} per ticket sold. No monthly fee, and free tickets cost nothing."
     }
   },
   "serverNotifications": {
