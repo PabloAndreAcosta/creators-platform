@@ -989,7 +989,6 @@
     },
     "doors": {
       "heading": "Where do you start?",
-      "readOnlyNote": "You are a co-organizer and see the settlement because the owner chose to share it. The amounts are the organizer's, not your pay. Only the owner can change the split.",
       "creatorLabel": "I’m a creator",
       "creatorDesc": "Find work and stages",
       "venueLabel": "I have a venue",
@@ -3015,6 +3014,7 @@
     }
   },
   "settlement": {
+    "readOnlyNote": "You are a co-organizer and see the settlement because the owner chose to share it. The amounts are the organizer's, not your pay. Only the owner can change the split.",
     "swishHeading": "Swish at the door",
     "swishGrossLabel": "Swish sales",
     "swishGrossSub": "{count} tickets, incl. VAT, after refunds",

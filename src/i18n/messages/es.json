@@ -989,7 +989,6 @@
     },
     "doors": {
       "heading": "¿Por dónde empiezas?",
-      "readOnlyNote": "Eres coorganizador y ves la liquidación porque el propietario lo ha decidido. Los importes son del organizador, no tu remuneración. Solo el propietario puede cambiar el reparto.",
       "creatorLabel": "Soy creador",
       "creatorDesc": "Encuentra trabajo y escenarios",
       "venueLabel": "Tengo un local",
@@ -3015,6 +3014,7 @@
     }
   },
   "settlement": {
+    "readOnlyNote": "Eres coorganizador y ves la liquidación porque el propietario lo ha decidido. Los importes son del organizador, no tu remuneración. Solo el propietario puede cambiar el reparto.",
     "swishHeading": "Swish en la puerta",
     "swishGrossLabel": "Ventas con Swish",
     "swishGrossSub": "{count} entradas, IVA incluido, tras devoluciones",

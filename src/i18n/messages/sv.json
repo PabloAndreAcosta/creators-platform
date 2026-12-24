@@ -989,7 +989,6 @@
     },
     "doors": {
       "heading": "Var börjar du?",
-      "readOnlyNote": "Du är medarrangör och ser avräkningen för att ägaren valt det. Beloppen är arrangörens, inte din ersättning. Bara ägaren kan ändra delningen.",
       "creatorLabel": "Jag är kreatör",
       "creatorDesc": "Hitta uppdrag och scener",
       "venueLabel": "Jag har en lokal",
@@ -3015,6 +3014,7 @@
     }
   },
   "settlement": {
+    "readOnlyNote": "Du är medarrangör och ser avräkningen för att ägaren valt det. Beloppen är arrangörens, inte din ersättning. Bara ägaren kan ändra delningen.",
     "swishHeading": "Swish i dörren",
     "swishGrossLabel": "Swish-försäljning",
     "swishGrossSub": "{count} biljetter, inklusive moms, efter återbetalningar",
