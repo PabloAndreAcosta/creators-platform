@@ -73,7 +73,8 @@ export default function VenueRequestsContent({ items, labels }: { items: Item[];
             {rows.map((r) => (
               <li
                 key={r.id}
-                className="rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-5"
+                id={r.id}
+                className="scroll-mt-24 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-5"
               >
                 <div className="mb-1 flex items-start justify-between gap-3">
                   <h2 className="font-semibold">{r.title}</h2>
