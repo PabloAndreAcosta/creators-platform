@@ -26,6 +26,7 @@ export interface EveningRow extends SaleInput {
   image_url: string | null;
   series_id: string | null;
   series_slug: string | null;
+  organizer_name?: string | null;
   ticket_types?: { price: number | null }[] | null;
 }
 
@@ -93,6 +94,36 @@ function upcomingEvenings(listings: readonly EveningRow[], now: Date) {
     );
 }
 
+/** De närmaste kvällarna, högst några datum per serie så att en serie inte fyller listan. */
+function capPerSeries<T extends EveningRow>(upcoming: readonly T[], max: number): T[] {
+  const perSeries = new Map<string, number>();
+  const out: T[] = [];
+  for (const l of upcoming) {
+    if (out.length >= max) break;
+    const key = seriesKey(l);
+    const n = perSeries.get(key) ?? 0;
+    if (n >= MAX_ROWS_PER_SERIES) continue;
+    perSeries.set(key, n + 1);
+    out.push(l);
+  }
+  return out;
+}
+
+/**
+ * Kvällar att föreslå den som är inloggad. Inställda föreslås aldrig, och med
+ * `buyableOnly` inte heller slutsålda eller de som inte släppts än.
+ */
+export function suggestEvenings(
+  listings: readonly EveningRow[],
+  now: Date,
+  opts: { max: number; buyableOnly: boolean },
+): StartEvening[] {
+  const upcoming = upcomingEvenings(listings, now).filter(
+    (l) => !isCancelled(l.title) && (!opts.buyableOnly || getSaleState(l, now).buyable),
+  );
+  return capPerSeries(upcoming, opts.max).map((l) => toStartEvening(l, now));
+}
+
 export function pickStartEvenings(
   listings: readonly EveningRow[],
   now: Date,
@@ -103,17 +134,7 @@ export function pickStartEvenings(
   // raderna: den som tänkt gå ska se att den är inställd.
   const heroListing = upcoming.find((l) => !isCancelled(l.title)) ?? null;
 
-  const perSeries = new Map<string, number>();
-  const rows: StartEvening[] = [];
-  for (const l of upcoming) {
-    if (l === heroListing) continue;
-    if (rows.length >= MAX_ROWS) break;
-    const key = seriesKey(l);
-    const n = perSeries.get(key) ?? 0;
-    if (n >= MAX_ROWS_PER_SERIES) continue;
-    perSeries.set(key, n + 1);
-    rows.push(toStartEvening(l, now));
-  }
+  const rows = capPerSeries(upcoming.filter((l) => l !== heroListing), MAX_ROWS).map((l) => toStartEvening(l, now));
 
   return {
     hero: heroListing ? toStartEvening(heroListing, now) : null,

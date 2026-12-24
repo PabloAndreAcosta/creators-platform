@@ -18,7 +18,6 @@ const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
 /** Sidorna som fått rörelsen. Alla läser klasserna ur samma fil. */
 const ANVANDARE = [
   "src/app/series/[slug]/page.tsx",
-  "src/app/app/home-content.tsx",
   "src/app/app/calendar/calendar-content.tsx",
   "src/app/app/calendar/followed-events.tsx",
   "src/app/kalender/page.tsx",
@@ -96,11 +95,13 @@ describe("delad scrollrörelse", () => {
   it("aldrig runt köparket: en animerad förälder fångar position: fixed", () => {
     // BuyTicketCta öppnar ett fixed-ark. Under en element med transform-
     // animation krymper arket till förälderns storlek, så kassan går sönder.
-    const home = read("src/app/app/home-content.tsx");
-    for (const m of home.matchAll(/<BuyTicketCta/g)) {
-      const fore = home.slice(0, m.index);
-      const sektion = fore.slice(fore.lastIndexOf("<section"));
-      expect(sektion).not.toMatch(/usha-(rise|hero-drift)/);
+    for (const fil of ANVANDARE) {
+      const kod = read(fil);
+      for (const m of kod.matchAll(/<BuyTicketCta/g)) {
+        const fore = kod.slice(0, m.index);
+        const sektion = fore.slice(fore.lastIndexOf("<section"));
+        expect(sektion, fil).not.toMatch(/usha-(rise|hero-drift)/);
+      }
     }
   });
 

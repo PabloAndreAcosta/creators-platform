@@ -1,6 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { User } from "@supabase/supabase-js";
+import { normalizeRole } from "@/lib/roles";
+import { CustomerHomePage } from "./customer-home-page";
 import { HomeContent } from "./home-content";
 import { getFeedPosts } from "./feed/queries";
 import { pendingTodos, type TodoItem } from "@/lib/todo/pending";
@@ -25,6 +28,8 @@ interface Profile {
   is_public: boolean;
   tier: string | null;
   stripe_account_id: string | null;
+  role?: string | null;
+  customer_location?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -44,26 +49,45 @@ interface Listing {
   event_time?: string | null;
 }
 
-type TopCreator = Pick<Profile, "id" | "full_name" | "category" | "avatar_url">;
-
+/**
+ * Rollen avgör vilken startsida som hämtas. Publiken har en egen med sina egna
+ * frågor (customer-home-page.tsx); förut kördes säljarens frågor för alla.
+ */
 export default async function AppHomePage() {
+  const user = await getCurrentUser();
   let profile: Profile | null = null;
+  if (user) {
+    try {
+      // Egen rad via service-role: känsliga kolumner (bl.a. stripe_account_id)
+      // är kolumn-låsta för authenticated, så select("*") skulle nekas.
+      const { data } = await createAdminClient().from("profiles").select("*").eq("id", user.id).single();
+      // Den hemliga kalenderadressen ska aldrig ut till klienten, inte ens till ägaren.
+      if (data) delete (data as Record<string, unknown>).external_calendar_ics_url;
+      profile = data as Profile | null;
+    } catch {
+      // Utan profil visas publikens sida, som layouten gör med menyn.
+    }
+    if ((normalizeRole(profile?.role) ?? "customer") === "customer") {
+      return <CustomerHomePage user={user} profile={profile} />;
+    }
+  }
+  return <SellerHomePage user={user} profile={profile} />;
+}
+
+/** Kreatörens och lokalens startsida. */
+async function SellerHomePage({ user, profile }: { user: User | null; profile: Profile | null }) {
   let listings: Listing[] = [];
   let ownServices: OwnListing[] = [];
   let ownServicesCount = 0;
-  let topCreators: TopCreator[] = [];
   let bookingsCount = 0;
   let monthlyRevenue = 0;
   let averageRating: number | null = null;
   let feedPosts: any[] = [];
-  let upcomingBookings: { id: string; title: string; scheduledAt: string; location: string | null }[] = [];
-  let hasPreferences = false;
   let hostedEventsCount = 0;
   let todos: TodoItem[] = [];
 
   try {
     const supabase = await createClient();
-    const user = await getCurrentUser();
 
     if (user) {
       const today = todayInStockholm();
@@ -77,25 +101,18 @@ export default async function AppHomePage() {
       // p75 i oktober). Bara "inkomna förfrågningar" behöver ett tidigare svar
       // (vilka lokaler användaren sköter) och går i steg två.
       const [
-        profileRes,
         listingsRes,
         bookingsRes,
         kommandeRes,
         ovrigaRes,
         ownCountRes,
-        prefRes,
         hostedRes,
         venuesManaged,
         utgaende,
-        creatorsRes,
         revenueRes,
         reviewsRes,
         feedRes,
-        upcomingRes,
       ] = await Promise.all([
-        // Egen rad via service-role: känsliga kolumner (bl.a. stripe_account_id)
-        // är kolumn-låsta för authenticated, så select("*") skulle nekas.
-        createAdminClient().from("profiles").select("*").eq("id", user.id).single(),
         supabase
           .from("listings")
           .select("*, profiles!user_id(full_name, avatar_url), ticket_types(id)")
@@ -138,12 +155,6 @@ export default async function AppHomePage() {
           .from("listings")
           .select("id", { count: "exact", head: true })
           .eq("user_id", user.id),
-        // Customer onboarding: have they set matching preferences?
-        supabase
-          .from("profile_preferences")
-          .select("onboarding_completed_at")
-          .eq("profile_id", user.id)
-          .maybeSingle(),
         // Arrangemang som ANDRA håller hos lokalen. En lokal som upplåter sina
         // lokaler skapar aldrig egna evenemang, och skulle annars få "skapa ditt
         // första evenemang" liggande kvar i checklistan för alltid.
@@ -166,15 +177,6 @@ export default async function AppHomePage() {
           .is("venue_declined_at", null)
           .eq("is_active", true),
         supabase
-          .from("profiles")
-          .select("id, full_name, avatar_url, category, hourly_rate")
-          .eq("is_public", true)
-          // "Top creators" should actually be creators/venues, and deterministic
-          // (was an arbitrary set of any public profile with no ordering).
-          .in("role", ["creator", "venue"])
-          .order("created_at", { ascending: false })
-          .limit(8),
-        supabase
           .from("payments")
           .select("amount")
           .eq("user_id", user.id)
@@ -186,20 +188,8 @@ export default async function AppHomePage() {
           .eq("creator_id", user.id),
         // Flödet får inte fälla hela sidan.
         getFeedPosts(user.id).catch(() => [] as any[]),
-        // The user's next upcoming confirmed bookings (for the home "Kommande bokningar" card).
-        supabase
-          .from("bookings")
-          .select("id, scheduled_at, listings(title, event_location)")
-          .eq("customer_id", user.id)
-          .eq("status", "confirmed")
-          .gte("scheduled_at", new Date().toISOString())
-          .order("scheduled_at", { ascending: true })
-          .limit(3),
       ]);
 
-      // Den hemliga kalenderadressen ska aldrig ut till klienten, inte ens till ägaren.
-      if (profileRes.data) delete (profileRes.data as Record<string, unknown>).external_calendar_ics_url;
-      profile = profileRes.data as Profile | null;
       listings = (listingsRes.data || []) as Listing[];
       // Kommande först i datumordning, sedan passerade och odaterade. Samma
       // ordning som arrangörens egen evenemangslista använder.
@@ -209,7 +199,6 @@ export default async function AppHomePage() {
       ], today);
       ownServicesCount = ownCountRes.count ?? ownServices.length;
       bookingsCount = bookingsRes.count ?? 0;
-      hasPreferences = !!prefRes.data?.onboarding_completed_at;
       hostedEventsCount = hostedRes.count ?? 0;
 
       // Steg två: sådant som väntar på ett svar. Marias åtta förfrågningar låg
@@ -245,8 +234,6 @@ export default async function AppHomePage() {
         listingsAwaitingVenue: utgaende.count,
       });
 
-      topCreators = (creatorsRes.data || []) as TopCreator[];
-
       // Sum payments (amount is in öre, convert to SEK)
       monthlyRevenue = (revenueRes.data || []).reduce(
         (sum, p) => sum + (p.amount || 0),
@@ -260,13 +247,6 @@ export default async function AppHomePage() {
       }
 
       feedPosts = feedRes;
-
-      upcomingBookings = (upcomingRes.data || []).map((b: any) => ({
-        id: b.id,
-        title: b.listings?.title || "Bokning",
-        scheduledAt: b.scheduled_at,
-        location: b.listings?.event_location ?? null,
-      }));
     }
   } catch {
     // Continue with mock data
@@ -278,13 +258,10 @@ export default async function AppHomePage() {
       listings={listings}
       ownServices={ownServices}
       ownServicesCount={ownServicesCount}
-      topCreators={topCreators}
       bookingsCount={bookingsCount}
       monthlyRevenue={monthlyRevenue}
       averageRating={averageRating}
       feedPosts={feedPosts}
-      upcomingBookings={upcomingBookings}
-      hasPreferences={hasPreferences}
       hostedEventsCount={hostedEventsCount}
       todos={todos}
     />

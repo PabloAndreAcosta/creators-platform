@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, MapPin, Calendar, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { MatchingOnboardingModal } from "@/components/matching/onboarding-modal";
 import { FavoriteButton } from "@/components/favorite-button";
 
 interface RecommendedEvent {
@@ -22,14 +23,29 @@ export default function RecommendationsPage() {
   const t = useTranslations("recommendationsPage");
   const [events, setEvents] = useState<RecommendedEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [prefs, setPrefs] = useState<ComponentProps<typeof MatchingOnboardingModal>["initial"]>(null);
+  const tRec = useTranslations("recommendations");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     fetch("/api/recommendations?limit=20")
       .then((r) => r.json())
       .then((data) => setEvents(data.recommendations ?? []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+  useEffect(() => load(), [load]);
+
+  // Preferenserna styr förslagen här. Rutan låg förut på startsidan.
+  async function openPrefs() {
+    try {
+      const res = await fetch("/api/preferences");
+      if (res.ok) setPrefs((await res.json()).preferences ?? null);
+    } catch {
+      // Rutan öppnas tom.
+    }
+    setPrefsOpen(true);
+  }
 
   return (
     <div className="px-4 py-6 space-y-6 md:max-w-3xl md:mx-auto">
@@ -41,7 +57,15 @@ export default function RecommendationsPage() {
             {t("subtitle")}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={openPrefs}
+          className="ml-auto min-h-[44px] rounded-xl border border-[var(--usha-border)] px-4 text-sm font-medium transition hover:border-[var(--usha-gold)]"
+        >
+          {tRec("editPrefs")}
+        </button>
       </div>
+      <MatchingOnboardingModal open={prefsOpen} onClose={() => setPrefsOpen(false)} onSaved={load} initial={prefs} />
 
       {loading ? (
         <div className="flex items-center justify-center py-12">

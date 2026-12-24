@@ -1,44 +1,30 @@
 "use client";
 
 import { useRole } from "@/components/mobile/role-context";
+import { RoleRefresh } from "@/components/customer-home/role-refresh";
 import {
   Calendar,
   Star,
-  MapPin,
   Users,
   DollarSign,
   Clock,
   ChevronRight,
-  Music,
   Camera,
-  Palette,
-  UtensilsCrossed,
   Ticket,
-  PartyPopper,
-  Waves,
   TrendingUp,
   Sparkles,
   Plus,
-  Search,
-  MessageCircle,
-  Compass,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { OnboardingChecklist } from "./creator-onboarding";
 import { PendingTodos } from "./pending-todos";
 import { OwnListingRow, type OwnListing } from "./own-listing-row";
 import { ReachOut } from "./reach-out";
 import type { TodoItem } from "@/lib/todo/pending";
-import RecommendedEvents from "@/components/RecommendedEvents";
-import { FavoriteButton } from "@/components/favorite-button";
-import { BuyTicketCta } from "@/components/buy-ticket-cta";
-import { SearchBar } from "@/components/search-bar";
 import { GatedAction } from "@/components/subscription/GatedAction";
 import { commissionLabel } from "@/lib/stripe/commission";
-import { Feed } from "@/components/feed/feed";
 import { CreatePostForm } from "@/components/feed/create-post-form";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { FeedPost } from "@/types/database";
 
 interface Profile {
@@ -85,15 +71,6 @@ interface Listing {
   slug?: string | null;
 }
 
-type TopCreator = Pick<Profile, "id" | "full_name" | "category" | "avatar_url">;
-
-export interface UpcomingBooking {
-  id: string;
-  title: string;
-  scheduledAt: string;
-  location: string | null;
-}
-
 interface HomeContentProps {
   profile: Profile | null;
   listings: Listing[];
@@ -104,13 +81,10 @@ interface HomeContentProps {
    * visade "10" för den som hade sjutton.
    */
   ownServicesCount?: number;
-  topCreators: TopCreator[];
   bookingsCount: number;
   monthlyRevenue?: number;
   averageRating?: number | null;
   feedPosts?: FeedPost[];
-  upcomingBookings?: UpcomingBooking[];
-  hasPreferences?: boolean;
   hostedEventsCount?: number;
   /** Sådant som väntar på ett svar. Tomt = panelen visas inte alls. */
   todos?: TodoItem[];
@@ -121,33 +95,19 @@ export function HomeContent({
   listings,
   ownServices = [],
   ownServicesCount,
-  topCreators,
   bookingsCount,
   monthlyRevenue = 0,
   averageRating = null,
   feedPosts = [],
-  upcomingBookings = [],
-  hasPreferences = false,
   hostedEventsCount = 0,
   todos = [],
 }: HomeContentProps) {
   const { role } = useRole();
   const servicesCount = ownServicesCount ?? ownServices.length;
 
-  if (role === "customer") {
-    return (
-      <PublikHome
-        profile={profile}
-        listings={listings}
-        topCreators={topCreators}
-        tier={profile?.tier || "gratis"}
-        feedPosts={feedPosts}
-        upcomingBookings={upcomingBookings}
-        hasPreferences={hasPreferences}
-        todos={todos}
-      />
-    );
-  }
+  // Publikens startsida renderas av servern (customer-home-page.tsx). Hit kommer
+  // rollen bara om den byttes i en annan flik: hämta om sidan.
+  if (role === "customer") return <RoleRefresh rendered="creator" />;
 
   if (role === "creator") {
     return (
@@ -168,408 +128,6 @@ export function HomeContent({
 
   return (
     <UpplevelseHome profile={profile} bookingsCount={bookingsCount} listings={listings} ownServices={ownServices} servicesCount={servicesCount} monthlyRevenue={monthlyRevenue} averageRating={averageRating} tier={profile?.tier || "gratis"} feedPosts={feedPosts} hostedEventsCount={hostedEventsCount} todos={todos} />
-  );
-}
-
-/* ─── Publik (Customer) Home ─── */
-function PublikHome({
-  profile,
-  listings,
-  topCreators,
-  tier = "gratis",
-  feedPosts = [],
-  upcomingBookings = [],
-  hasPreferences = false,
-  todos = [],
-}: {
-  profile: Profile | null;
-  listings: Listing[];
-  topCreators: TopCreator[];
-  tier?: string;
-  feedPosts?: FeedPost[];
-  upcomingBookings?: UpcomingBooking[];
-  hasPreferences?: boolean;
-  todos?: TodoItem[];
-}) {
-  const t = useTranslations("home");
-  const tc = useTranslations("common");
-  const locale = useLocale();
-
-  // "What do you want to do today?" quick actions — the user's primary jobs.
-  const quickActions = [
-    { label: t("qaFindEvent"), href: "/app/search", icon: Search },
-    { label: t("qaMyBookings"), href: "/app/tickets", icon: Ticket },
-    { label: tc("messages"), href: "/app/messages", icon: MessageCircle },
-    { label: t("qaDiscoverCreators"), href: "/marketplace", icon: Compass },
-  ];
-  const eventImages = [
-    "https://images.unsplash.com/photo-1504609813442-a8924e83f76e?w=600&h=400&fit=crop",
-    "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
-    "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&h=400&fit=crop",
-    "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&h=400&fit=crop",
-    "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600&h=400&fit=crop",
-    "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&h=400&fit=crop",
-  ];
-
-  // Kategorin är ett enum i databasen ("venue", "dance") — visa den översatta etiketten.
-  const tCat = useTranslations("categories");
-  const categoryLabel = (c: string | null) => (!c ? tCat("other") : tCat.has(c) ? tCat(c) : c);
-
-  const events = listings.map((listing) => ({
-    id: listing.id,
-    title: listing.title,
-    // Evenemangets datum och tid, inte när annonsen skapades.
-    date: listing.event_date
-      ? `${new Date(`${listing.event_date}T12:00:00`).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" })}${
-          listing.event_time ? ` ${listing.event_time.slice(0, 5)}` : ""
-        }`
-      : "",
-    price: listing.price ? `${listing.price} kr` : t("free"),
-    priceNum: listing.price ?? null,
-    slug: (listing as { slug?: string | null }).slug ?? null,
-    image: (listing as { image_url?: string | null }).image_url ?? null,
-    category: categoryLabel(listing.category),
-    hasTicketTypes:
-      ((listing as { ticket_types?: unknown[] }).ticket_types?.length ?? 0) > 0,
-  }));
-
-  const categoryIconMap: Record<string, LucideIcon> = {
-    dance: Music,
-    musik: Music,
-    music: Music,
-    foto: Camera,
-    photo: Camera,
-    konst: Palette,
-    art: Palette,
-    restaurant: UtensilsCrossed,
-    mat: UtensilsCrossed,
-    wellness: Waves,
-    spa: Waves,
-    yoga: Waves,
-    concert: PartyPopper,
-    konsert: PartyPopper,
-  };
-
-  const venueListings = listings
-    .filter((l) => l.category)
-    .slice(0, 4)
-    .map((l) => ({
-      name: l.title,
-      type: categoryLabel(l.category),
-      icon: categoryIconMap[l.category?.toLowerCase()] || Ticket,
-    }));
-
-  // Hero event — first listing gets the spotlight
-  const heroEvent = events[0] || null;
-  const restEvents = events.slice(1);
-
-  return (
-    <div className="space-y-8 pb-4">
-      <PendingTodos items={todos} />
-      {/* Ingen ReachOut i publikvyn: QR, egen adress och whitelabel är verktyg
-          för den som säljer något. En besökare har ingen sida att sprida. */}
-      <OnboardingChecklist
-        role={profile?.role ?? "customer"}
-        customerLocation={profile?.customer_location ?? null}
-        hasPreferences={hasPreferences}
-      />
-      {/* Hero Section — full-bleed with glassmorphism */}
-      {heroEvent ? (
-        <div className="relative -mx-4 -mt-2 overflow-hidden md:-mx-0 md:rounded-2xl">
-          <img
-            src={heroEvent.image || eventImages[0]}
-            alt={heroEvent.title}
-            className="h-[280px] w-full object-cover md:h-[320px]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-          <div className="absolute right-3 top-3">
-            <FavoriteButton listingId={heroEvent.id} isLoggedIn={!!profile} />
-          </div>
-          {/* Trending badge */}
-          <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-red-500/90 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
-            <TrendingUp size={10} />
-            {t("trending")}
-          </div>
-          {/* Glassmorphism info card */}
-          <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl">
-            <div className="flex items-end justify-between">
-              <div>
-                <span className="mb-1 inline-block rounded-full bg-[var(--usha-gold)] px-2.5 py-0.5 text-[10px] font-bold text-black">
-                  {heroEvent.category}
-                </span>
-                <h2 className="mt-1.5 text-lg font-bold leading-tight text-white drop-shadow">
-                  {heroEvent.title}
-                </h2>
-                <div className="mt-1 flex items-center gap-2 text-xs text-white/70">
-                  <Calendar size={11} />
-                  <span>{heroEvent.date}</span>
-                </div>
-              </div>
-              <span className="rounded-xl bg-[var(--usha-gold)] px-3 py-1.5 text-sm font-bold text-black shadow-lg">
-                {heroEvent.price}
-              </span>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="px-4 pt-4">
-          <h1 className="text-2xl font-bold">
-            {t("greeting", { name: profile?.full_name || t("greetingFallback") })}
-          </h1>
-          <p className="text-sm text-[var(--usha-muted)]">
-            {t("discoverSubtitle")}
-          </p>
-        </div>
-      )}
-
-      <div className="space-y-8 px-4">
-        {/* Greeting — compact when hero exists */}
-        {heroEvent && (
-          <div>
-            <h1 className="text-xl font-bold">
-              {t("greeting", { name: profile?.full_name || t("greetingFallback") })}
-            </h1>
-            <p className="text-xs text-[var(--usha-muted)]">
-              {t("discoverSubtitle")}
-            </p>
-          </div>
-        )}
-
-        {/* Search — first focus */}
-        <SearchBar />
-
-        {/* Quick actions — "Vad vill du göra idag?" */}
-        <section>
-          <h2 className="mb-3 text-lg font-bold">{t("quickActionsTitle")}</h2>
-          <div className="grid grid-cols-2 gap-2">
-            {quickActions.map((action) => (
-              <Link
-                key={action.href}
-                href={action.href}
-                className="flex items-center gap-2.5 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-3 text-sm font-medium transition hover:border-[var(--usha-gold)]/30"
-              >
-                <action.icon size={16} className="text-[var(--usha-gold)]" />
-                {action.label}
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Upcoming bookings — second focus */}
-        {upcomingBookings.length > 0 && (
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Calendar size={16} className="text-[var(--usha-gold)]" />
-                <h2 className="text-lg font-bold">{t("upcomingBookings")}</h2>
-              </div>
-              <Link href="/app/tickets" className="text-xs text-[var(--usha-gold)]">
-                {tc("viewAll")}
-              </Link>
-            </div>
-            <div className="space-y-2">
-              {upcomingBookings.map((b) => (
-                <Link
-                  key={b.id}
-                  href="/app/tickets"
-                  className="usha-rise flex items-center gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-3 transition hover:border-[var(--usha-gold)]/30"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--usha-gold)]/10">
-                    <Ticket size={16} className="text-[var(--usha-gold)]" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{b.title}</p>
-                    <p className="truncate text-xs text-[var(--usha-muted)]">
-                      {new Date(b.scheduledAt).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                      {b.location ? ` · ${b.location}` : ""}
-                    </p>
-                  </div>
-                  <ChevronRight size={16} className="text-[var(--usha-muted)]" />
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Personalized Recommendations — near you */}
-        <RecommendedEvents />
-
-        {/* Event Carousel — snap scroll with dots */}
-        {restEvents.length > 0 && (
-          <section>
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-[var(--usha-gold)]" />
-                <h2 className="text-lg font-bold">{t("popularEvents")}</h2>
-              </div>
-              <Link href="/upplevelser" className="text-xs text-[var(--usha-gold)]">
-                {tc("viewAll")}
-              </Link>
-            </div>
-            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 scrollbar-hide md:grid md:grid-cols-2 lg:grid-cols-3 md:overflow-x-visible">
-              {restEvents.map((event, i) => (
-                <div
-                  key={event.id}
-                  className="group min-w-[85vw] snap-start sm:min-w-[260px] md:min-w-0 overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] transition-all duration-300 hover:border-[var(--usha-gold)]/30 hover:shadow-lg hover:shadow-[var(--usha-gold)]/5"
-                >
-                  <div className="relative h-36 overflow-hidden">
-                    <img
-                      src={event.image || eventImages[(i + 1) % eventImages.length]}
-                      alt={event.title}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                    <div className="absolute right-2 top-2">
-                      <FavoriteButton listingId={event.id} isLoggedIn={!!profile} />
-                    </div>
-                    <div className="absolute bottom-2 left-2 right-2 flex items-end justify-between">
-                      <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-                        {event.category}
-                      </span>
-                      <span className="rounded-full bg-[var(--usha-gold)] px-2.5 py-0.5 text-[10px] font-bold text-black">
-                        {event.price}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-3">
-                    <h3 className="text-sm font-semibold leading-tight">{event.title}</h3>
-                    <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--usha-muted)]">
-                      <Calendar size={10} />
-                      <span>{event.date}</span>
-                    </div>
-                    <BuyTicketCta
-                      listingId={event.id}
-                      slug={event.slug}
-                      price={event.priceNum}
-                      isLoggedIn={!!profile}
-                      hasTicketTypes={event.hasTicketTypes}
-                      className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[var(--usha-gold)] to-[var(--usha-accent)] px-3 py-2 text-xs font-semibold text-black transition hover:opacity-90"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* No events fallback */}
-        {events.length === 0 && (
-          <section>
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] py-16">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[var(--usha-gold)]/20 to-[var(--usha-accent)]/20">
-                <Calendar size={28} className="text-[var(--usha-gold)]" />
-              </div>
-              <p className="text-sm font-medium">{t("noEventsYet")}</p>
-              <p className="mt-1 text-xs text-[var(--usha-muted)]">{t("checkBackSoon")}</p>
-            </div>
-          </section>
-        )}
-
-        {/* Social Feed — moved below discovery */}
-        {feedPosts.length > 0 && (
-          <section>
-            <h2 className="mb-4 text-lg font-bold">{t("feed")}</h2>
-            <Feed initialPosts={feedPosts} isLoggedIn={!!profile} currentUserId={profile?.id} />
-          </section>
-        )}
-
-        {/* AVVECKLAT 2026-09-29. Här stod "Exklusivt för dig" med 10/20 %
-            rabatt, 48/72 h förtur och prioritetskö — förmåner som hörde till
-            Publik Guld och Premium. Nivåerna går inte att teckna längre, två
-            av förmånerna fanns aldrig byggda, och rabatten är dessutom
-            avstängd under betan. Publikens värde ligger i välkomstkrediten,
-            biljetterna och klippkorten, inte i en prenumeration. */}
-
-        {/* Top Creators — larger avatars with glow */}
-        <section className="usha-rise">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold">{t("topCreators")}</h2>
-            <Link href="/marketplace" className="text-xs text-[var(--usha-gold)]">
-              {tc("viewAll")}
-            </Link>
-          </div>
-          <div className="flex gap-5 overflow-x-auto pb-2 scrollbar-hide md:grid md:grid-cols-5 md:overflow-x-visible">
-            {topCreators.length > 0 ? topCreators.map((creator) => (
-              <Link
-                key={creator.id}
-                href={`/creators/${creator.id}`}
-                className="group flex min-w-[80px] md:min-w-0 flex-col items-center gap-2"
-              >
-                <div className="relative">
-                  <div className="h-[68px] w-[68px] rounded-full border-2 border-[var(--usha-gold)]/60 p-0.5 transition-all duration-300 group-hover:border-[var(--usha-gold)] group-hover:shadow-lg group-hover:shadow-[var(--usha-gold)]/20">
-                    {creator.avatar_url ? (
-                      <img
-                        src={creator.avatar_url}
-                        alt={creator.full_name || ""}
-                        className="h-full w-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-[var(--usha-gold)]/20 to-[var(--usha-accent)]/20">
-                        <span className="text-lg font-bold text-[var(--usha-gold)]">
-                          {(creator.full_name || "?")[0]}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs font-medium leading-tight">
-                    {(creator.full_name || "Kreator").split(" ")[0]}
-                  </p>
-                  <p className="text-[10px] text-[var(--usha-muted)]">
-                    {creator.category || "Kreator"}
-                  </p>
-                </div>
-              </Link>
-            )) : (
-              <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] py-8">
-                <Users size={28} className="mb-2 text-[var(--usha-muted)]" />
-                <p className="text-sm text-[var(--usha-muted)]">{t("noCreatorsYet")}</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Clubs & Studios — animated hover cards */}
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold">{t("clubsAndStudios")}</h2>
-            <Link href="/marketplace" className="text-xs text-[var(--usha-gold)]">
-              {tc("viewAll")}
-            </Link>
-          </div>
-          <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
-            {venueListings.length > 0 ? venueListings.map((venue, i) => {
-              const IconComponent = venue.icon;
-              return (
-                <div
-                  key={i}
-                  className="usha-rise group flex items-center gap-4 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition-all duration-300 hover:border-[var(--usha-gold)]/30 hover:bg-gradient-to-r hover:from-[var(--usha-gold)]/5 hover:to-transparent"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--usha-gold)]/10 to-[var(--usha-accent)]/10 transition-transform duration-300 group-hover:scale-110">
-                    <IconComponent size={20} className="text-[var(--usha-gold)]" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-sm font-semibold">{venue.name}</h3>
-                    <p className="text-xs text-[var(--usha-muted)]">{venue.type}</p>
-                  </div>
-                  <ChevronRight size={16} className="text-[var(--usha-muted)] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[var(--usha-gold)]" />
-                </div>
-              );
-            }) : (
-              <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] py-8">
-                <MapPin size={28} className="mb-2 text-[var(--usha-muted)]" />
-                <p className="text-sm text-[var(--usha-muted)]">{t("noVenuesYet")}</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Soft upgrade nudge */}
-        {/* Ingen uppgraderingsbanner för publiken: det finns inget att
-            teckna. /api/stripe/checkout svarar 410 för publiknivåerna. */}
-      </div>
-    </div>
   );
 }
 
