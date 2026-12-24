@@ -2,6 +2,7 @@ import { listVenueOptions } from "@/lib/venues/list";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canManageListing } from "@/lib/listings/manage-access";
+import { settlementAccess } from "@/lib/listings/settlement-access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { Users, Radio, ScanLine, BarChart3, Receipt, Mail, Ticket, QrCode } from "lucide-react";
@@ -32,6 +33,9 @@ export default async function EditEventPage(props: { params: Promise<{ id: strin
   if (!event) notFound();
   const isOwner = event.user_id === user.id;
   if (!isOwner && !(await canManageListing(admin, user.id, params.id))) notFound();
+
+  // Avräkningen syns bara för den som får öppna den.
+  const seesSettlement = (await settlementAccess(admin, user.id, event.id, event.user_id)) !== "none";
 
   // Existing ticket types (price tiers) so the editor can pre-fill them.
   const { data: ticketTypes } = await supabase
@@ -99,7 +103,7 @@ export default async function EditEventPage(props: { params: Promise<{ id: strin
             { href: "crew", icon: Users, label: t("crew") },
             { href: "waitlist", icon: Mail, label: t("actionWaitlist") },
             { href: "stats", icon: BarChart3, label: t("statistics") },
-            { href: "settlement", icon: Receipt, label: t("actionSettlement") },
+            ...(seesSettlement ? [{ href: "settlement", icon: Receipt, label: t("actionSettlement") }] : []),
           ].map(({ href, icon: Icon, label, live }) => (
             <Link
               key={href}
