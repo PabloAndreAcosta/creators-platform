@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import { getTranslations } from "next-intl/server";
+import { escapeLike } from "@/lib/email/match";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCreatorRole } from "@/lib/roles";
 import Link from "next/link";
@@ -31,7 +32,7 @@ export default async function AdminCreatorsPage({
     const { data } = await admin
       .from("profiles")
       .select("id, full_name, email, role, is_company, company_verified_at")
-      .ilike("email", query)
+      .ilike("email", escapeLike(query))
       .maybeSingle();
     profile = data ?? null;
   }

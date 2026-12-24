@@ -1,3 +1,4 @@
+import { escapeLike } from "@/lib/email/match";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkinButtonMode, type EveningLike } from "./evening";
 
@@ -52,7 +53,7 @@ export async function wasThereGate(opts: {
   }
   if (opts.email) {
     checks.push(
-      admin.from("bookings").select("id").eq("listing_id", listing.id).ilike("guest_email", opts.email).in("status", paid).limit(1)
+      admin.from("bookings").select("id").eq("listing_id", listing.id).ilike("guest_email", escapeLike(opts.email)).in("status", paid).limit(1)
     );
   }
   const results = await Promise.all(checks);

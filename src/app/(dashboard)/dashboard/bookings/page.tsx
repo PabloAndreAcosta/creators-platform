@@ -123,7 +123,9 @@ export default async function BookingsPage() {
 
   const [{ data: listings }, { data: profiles }] = await Promise.all([
     listingIds.length > 0
-      ? supabase
+      ? // Service-role: id:na kommer ur de egna bokningarna ovan (RLS), och en
+        // annons som slutat säljas ska ändå ha sitt namn och sitt datum här.
+        admin
           .from("listings")
           .select("id, title, listing_type, price, event_date, event_time, series_id")
           .in("id", listingIds)

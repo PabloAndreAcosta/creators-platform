@@ -13,6 +13,7 @@ import { ShareEventButton } from "@/components/share-event-button";
 import { openCheckout } from "@/lib/native-oauth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { passView, type PassView } from "@/lib/passes/pass-view";
 import { SelfCheckinButton } from "@/components/tickets/self-checkin-button";
 
 interface TicketData {
@@ -39,6 +40,8 @@ interface TicketData {
   /** Självincheckning: "open" = kan checka in nu, "live" = incheckad i kväll. */
   selfCheckin: "open" | "live" | null;
   guestCount: number;
+  /** Klippkort: klipp kvar och sista dag. Null för biljetter. */
+  pass: PassView | null;
 }
 
 interface BookingData {
@@ -55,6 +58,10 @@ interface BookingData {
   checked_in_at?: string | null;
   guest_count?: number | null;
   self_checkin?: "open" | "live" | null;
+  refunded_at?: string | null;
+  sessions_total?: number | null;
+  sessions_redeemed?: number | null;
+  pass_expires_at?: string | null;
   listings: {
     title: string;
     category: string;
@@ -91,6 +98,30 @@ function ScanTicketsButton() {
       <ScanLine size={16} className="text-[var(--usha-gold)]" />
       {t("scanTickets")}
     </a>
+  );
+}
+
+/** Klippkortets villkor i stället för datum: klipp kvar och sista dagen. */
+function PassTerms({ pass, centered = false }: { pass: PassView; centered?: boolean }) {
+  const t = useTranslations("myTickets");
+  const row = `flex items-center gap-2 ${centered ? "justify-center" : ""}`;
+  return (
+    <>
+      <div className={row}>
+        <Ticket size={12} />
+        <span>{t("passLeft", { remaining: pass.remaining, total: pass.total })}</span>
+      </div>
+      {pass.expiresAt && (
+        <div className={row}>
+          <Calendar size={12} />
+          <span>
+            {t("passValidUntil", {
+              date: new Date(pass.expiresAt).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }),
+            })}
+          </span>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -139,8 +170,12 @@ function bookingToTicket(
   const isPast = scheduledDate < now;
   const isCompleted = booking.status === "completed" || booking.status === "canceled";
 
+  const pass = passView(booking, now);
   let status: "active" | "used" | "upcoming";
-  if (isCompleted || isPast) {
+  if (pass) {
+    // Ett kort är använt när det inte går att använda, inte när köpdagen passerat.
+    status = pass.usable ? "active" : "used";
+  } else if (isCompleted || isPast) {
     status = "used";
   } else {
     const hoursUntil = (scheduledDate.getTime() - now.getTime()) / (1000 * 60 * 60);
@@ -200,6 +235,7 @@ function bookingToTicket(
     checkedInAt: booking.checked_in_at ?? null,
     selfCheckin: booking.self_checkin ?? null,
     guestCount: booking.guest_count ?? 1,
+    pass,
     title: listing?.title
       ? booking.ticket_type_name
         ? `${listing.title} · ${booking.ticket_type_name}`
@@ -476,14 +512,20 @@ function TicketCard({
         )}
 
         <div className="space-y-1.5 text-xs text-[var(--usha-muted)]">
-          <div className="flex items-center gap-2">
-            <Calendar size={12} />
-            <span>{ticket.date}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Clock size={12} />
-            <span>{ticket.time}</span>
-          </div>
+          {ticket.pass ? (
+            <PassTerms pass={ticket.pass} />
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                <Calendar size={12} />
+                <span>{ticket.date}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock size={12} />
+                <span>{ticket.time}</span>
+              </div>
+            </>
+          )}
           {ticket.location !== "-" && (
             <div className="flex items-center gap-2">
               <MapPin size={12} />
@@ -685,7 +727,7 @@ function QRModal({
               : t("checkedIn")}
           </>
         ) : (
-          <>{t("validShowAtEntrance")}</>
+          <>{ticket.pass && !ticket.pass.usable ? t("passNotUsable") : t("validShowAtEntrance")}</>
         )}
       </div>
 
@@ -702,7 +744,13 @@ function QRModal({
         {ticket.creatorName && (
           <p className="mt-0.5 text-sm text-gray-500">{t("byCreator", { name: ticket.creatorName })}</p>
         )}
-        <p className="mt-1 text-sm text-gray-600">{ticket.date} · {ticket.time}</p>
+        {ticket.pass ? (
+          <div className="mt-1 space-y-0.5 text-sm text-gray-600">
+            <PassTerms pass={ticket.pass} centered />
+          </div>
+        ) : (
+          <p className="mt-1 text-sm text-gray-600">{ticket.date} · {ticket.time}</p>
+        )}
         {ticket.location !== "-" && (
           <p className="mt-0.5 text-sm text-gray-600">{ticket.location}</p>
         )}

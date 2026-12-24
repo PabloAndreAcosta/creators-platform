@@ -1,3 +1,5 @@
+import { ilikeMatches } from "@/lib/tickets/__tests__/like";
+
 /**
  * Minnesdatabas som svarar på de PostgREST-anrop åtkomstkoden gör, med riktig
  * filtrering. En stubb som bara lämnar ett fast svar hade inte märkt om ett
@@ -19,7 +21,7 @@ export function fakeDb(tables: Record<string, Row[]>) {
       in: (p: string, v: unknown[]) => ((rows = rows.filter((r) => v.includes(read(r, p)))), api),
       gte: (p: string, v: string) => ((rows = rows.filter((r) => read(r, p) >= v)), api),
       ilike: (p: string, v: string) =>
-        ((rows = rows.filter((r) => String(read(r, p) ?? "").toLowerCase() === v.toLowerCase())), api),
+        ((rows = rows.filter((r) => ilikeMatches(read(r, p), v))), api),
       order: () => api,
       limit: (n: number) => ((rows = rows.slice(0, n)), api),
       range: (a: number, b: number) => ((rows = rows.slice(a, b + 1)), api),

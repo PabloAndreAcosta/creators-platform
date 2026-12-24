@@ -341,7 +341,7 @@ export async function updateBookingStatus(
   }
 
   // Send email notifications (non-blocking)
-  const { data: bookingListing } = await supabase.from("listings").select("title").eq("id", booking.listing_id).single();
+  const { data: bookingListing } = await createAdminClient().from("listings").select("title").eq("id", booking.listing_id).single();
   const serviceName = bookingListing?.title || "Tjänst";
 
   if (status === "confirmed") {
@@ -409,7 +409,8 @@ async function fetchEmailData(ctx: EmailContext) {
     // email är inte läsbar för authenticated på motpartens rad — service-role.
     createAdminClient().from("profiles").select("email, full_name").eq("id", ctx.customerId).single(),
     createAdminClient().from("profiles").select("email, full_name").eq("id", ctx.creatorId).single(),
-    ctx.supabase.from("listings").select("title, event_location").eq("id", ctx.listingId).single(),
+    // Namnet ska stå i mejlet även när annonsen slutat säljas.
+    createAdminClient().from("listings").select("title, event_location").eq("id", ctx.listingId).single(),
   ]);
   return {
     customerEmail: ctx.customerEmail || customerResult.data?.email,

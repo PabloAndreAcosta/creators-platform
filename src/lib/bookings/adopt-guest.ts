@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { escapeLike } from "@/lib/email/match";
 
 /**
  * Knyt gamla gästköp till kontot som just skapats med samma mejladress.
@@ -38,8 +39,8 @@ export async function adoptGuestBookings(
       .update({ customer_id: userId })
       .is("customer_id", null)
       // Skiftlägesokänsligt: gamla gästrader är sparade som de skrevs.
-      // ilike utan jokertecken är en ren jämförelse, inte en sökning.
-      .ilike("guest_email", normalized)
+      // Exakt adress i övrigt, se lib/email/match.ts.
+      .ilike("guest_email", escapeLike(normalized))
       .select("id");
     return data?.length ?? 0;
   } catch {

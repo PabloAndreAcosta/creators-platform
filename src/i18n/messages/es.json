@@ -3389,6 +3389,9 @@
   },
   "myTickets": {
     "title": "Mis Entradas",
+    "passLeft": "Quedan {remaining} de {total} usos",
+    "passValidUntil": "Válido hasta el {date}",
+    "passNotUsable": "Este bono está agotado o ha caducado",
     "scanTickets": "Escanear entradas",
     "bookingFallback": "Reserva",
     "emptyTitle": "Aún no tienes entradas",

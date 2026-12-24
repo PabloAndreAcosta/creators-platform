@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { withListings } from "@/lib/bookings/booked-listings";
 import { NextResponse } from "next/server";
 import { generateIcalFeed } from "@/lib/calendar/ical";
 import { fetchListingThemes } from "@/lib/listings/theme";
@@ -17,10 +18,10 @@ export async function GET() {
     return NextResponse.json({ error: "Ej inloggad" }, { status: 401 });
   }
 
-  const { data: bookings } = await supabase
+  const { data: rows } = await supabase
     .from("bookings")
     .select(
-      "id, scheduled_at, status, notes, listing_id, creator_id, customer_id, updated_at, listings(title, duration_minutes)"
+      "id, scheduled_at, status, notes, listing_id, creator_id, customer_id, updated_at"
     )
     .or(`creator_id.eq.${user.id},customer_id.eq.${user.id}`)
     // Avbokade hämtas bara för att deras ändringstid ska höja SEQUENCE;
@@ -28,7 +29,10 @@ export async function GET() {
     .in("status", ["pending", "confirmed", "canceled"])
     .order("scheduled_at", { ascending: true });
 
-  if (!bookings || bookings.length === 0) {
+  // Titeln läses för sig, så att den finns kvar när annonsen slutat säljas.
+  const bookings = await withListings(rows ?? [], "title, duration_minutes");
+
+  if (bookings.length === 0) {
     return new Response(generateIcalFeed([]), {
       headers: {
         "Content-Type": "text/calendar; charset=utf-8",

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { withListings } from "@/lib/bookings/booked-listings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CalendarContent } from "./calendar-content";
 import { CalendarSync } from "./calendar-sync";
@@ -40,7 +41,7 @@ export default async function CalendarPage() {
         // inte här. Utan någon gräns alls växer frågan obegränsat med tiden.
         supabase
           .from("bookings")
-          .select("id, scheduled_at, status, guest_name, customer_id, listings(title)")
+          .select("id, listing_id, scheduled_at, status, guest_name, customer_id")
           .or(`creator_id.eq.${user.id},customer_id.eq.${user.id}`)
           .in("status", ["pending", "confirmed"])
           .gte("scheduled_at", sixMonthsAgo)
@@ -85,7 +86,8 @@ export default async function CalendarPage() {
       const importUrl = (importRow as { external_calendar_ics_url?: string | null } | null)?.external_calendar_ics_url;
       importMaskedUrl = importUrl ? maskCalendarUrl(importUrl) : null;
 
-      bookings = bookingData || [];
+      // Titeln läses för sig, så att den finns kvar när annonsen slutat säljas.
+      bookings = await withListings(bookingData || [], "title");
 
       // Tio identiska rader är tio olika kunder som bokat samma pass. Utan namn
       // går de inte att skilja åt, vilket fick listan att se ut som dubbletter.

@@ -3389,6 +3389,9 @@
   },
   "myTickets": {
     "title": "Mina Biljetter",
+    "passLeft": "{remaining} av {total} klipp kvar",
+    "passValidUntil": "Giltigt till {date}",
+    "passNotUsable": "Kortet är slut eller har gått ut",
     "scanTickets": "Skanna biljetter",
     "bookingFallback": "Bokning",
     "emptyTitle": "Du har inga biljetter ännu",

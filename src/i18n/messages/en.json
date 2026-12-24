@@ -3389,6 +3389,9 @@
   },
   "myTickets": {
     "title": "My Tickets",
+    "passLeft": "{remaining} of {total} punches left",
+    "passValidUntil": "Valid until {date}",
+    "passNotUsable": "This card is used up or has expired",
     "scanTickets": "Scan tickets",
     "bookingFallback": "Booking",
     "emptyTitle": "You don't have any tickets yet",

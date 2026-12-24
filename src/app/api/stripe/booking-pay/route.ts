@@ -80,7 +80,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data: listing } = await supabase
+    // Service-role efter ägarkontrollen ovan: en bekräftad bokning ska gå att
+    // betala även om tjänsten slutat säljas.
+    const { data: listing } = await createAdminClient()
       .from("listings")
       .select("id, title, price, listing_type, user_id")
       .eq("id", booking.listing_id)
