@@ -54,9 +54,11 @@ describe("isFeedbackHiddenPath", () => {
     },
   );
 
-  it("lyfts över bottenmenyn bara i /app", () => {
+  it("lyfts över bottenmenyn i /app och på appens startskärm", () => {
     expect(hasBottomNav("/app/tickets")).toBe(true);
     expect(hasBottomNav("/app")).toBe(true);
+    expect(hasBottomNav("/start")).toBe(true);
+    expect(hasBottomNav("/starta")).toBe(false);
     expect(hasBottomNav("/apparat")).toBe(false);
     expect(hasBottomNav("/marketplace")).toBe(false);
   });
