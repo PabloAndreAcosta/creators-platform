@@ -6278,6 +6278,9 @@
     "navLabel": "Meny",
     "navEvenings": "Kvällar",
     "navTickets": "Biljetter",
-    "navProfile": "Profil"
+    "navProfile": "Profil",
+    "allTitle": "Alla kvällar",
+    "toStart": "Till startskärmen",
+    "back": "Tillbaka"
   }
 }

@@ -58,6 +58,7 @@ describe("isFeedbackHiddenPath", () => {
     expect(hasBottomNav("/app/tickets")).toBe(true);
     expect(hasBottomNav("/app")).toBe(true);
     expect(hasBottomNav("/start")).toBe(true);
+    expect(hasBottomNav("/start/kvallar")).toBe(true);
     expect(hasBottomNav("/starta")).toBe(false);
     expect(hasBottomNav("/apparat")).toBe(false);
     expect(hasBottomNav("/marketplace")).toBe(false);

@@ -83,16 +83,21 @@ function seriesKey(l: EveningRow): string {
   return l.series_slug || l.series_id || `ensam:${l.id}`;
 }
 
-export function pickStartEvenings(
-  listings: readonly EveningRow[],
-  now: Date,
-): { hero: StartEvening | null; rows: StartEvening[]; total: number } {
-  const upcoming = listings
+/** Alla kvällar som inte har varit, i tidsordning. Grunden för både räknaren och listan. */
+function upcomingEvenings(listings: readonly EveningRow[], now: Date) {
+  return listings
     .filter((l): l is EveningRow & { event_date: string } => !!l.event_date)
     .filter((l) => getSaleState(l, now).state !== "past")
     .sort((a, b) =>
       `${a.event_date} ${a.event_time ?? ""}`.localeCompare(`${b.event_date} ${b.event_time ?? ""}`),
     );
+}
+
+export function pickStartEvenings(
+  listings: readonly EveningRow[],
+  now: Date,
+): { hero: StartEvening | null; rows: StartEvening[]; total: number } {
+  const upcoming = upcomingEvenings(listings, now);
 
   // En inställd kväll får inte stå som förslaget, men ligger kvar bland
   // raderna: den som tänkt gå ska se att den är inställd.
@@ -115,4 +120,23 @@ export function pickStartEvenings(
     rows,
     total: upcoming.length,
   };
+}
+
+export interface EveningMonth {
+  /** "2027-01" */
+  month: string;
+  evenings: StartEvening[];
+}
+
+/** Listan "Alla kvällar": varje kväll, utan tak per serie, månad för månad. */
+export function eveningsByMonth(listings: readonly EveningRow[], now: Date): EveningMonth[] {
+  const months: EveningMonth[] = [];
+  for (const l of upcomingEvenings(listings, now)) {
+    const evening = toStartEvening(l, now);
+    const month = evening.date.slice(0, 7);
+    const last = months.at(-1);
+    if (last?.month === month) last.evenings.push(evening);
+    else months.push({ month, evenings: [evening] });
+  }
+  return months;
 }

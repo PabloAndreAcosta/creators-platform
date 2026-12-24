@@ -6278,6 +6278,9 @@
     "navLabel": "Menú",
     "navEvenings": "Noches",
     "navTickets": "Entradas",
-    "navProfile": "Perfil"
+    "navProfile": "Perfil",
+    "allTitle": "Todas las noches",
+    "toStart": "Volver al inicio",
+    "back": "Atrás"
   }
 }

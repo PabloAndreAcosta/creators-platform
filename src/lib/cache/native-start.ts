@@ -18,6 +18,8 @@ import { NATIVE_UA_MARKER } from "@/lib/native-return";
 import { ANON_PARAM } from "./public-pages";
 
 export const NATIVE_START_PATH = "/start";
+/** "Se alla kvällar" i appen. Egen adress av samma skäl: /upplevelser är webbens och cachas. */
+export const ALL_EVENINGS_PATH = "/start/kvallar";
 
 /** Adressen skalet ska till, eller null när anropet ska hanteras som vanligt. */
 export function nativeStartUrl(input: {

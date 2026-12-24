@@ -23,5 +23,5 @@ export function isFeedbackHiddenPath(path: string): boolean {
 /** Bottenmenyn finns i /app (mobil) och på appens startskärm. Där lyfts knappen över den. */
 export function hasBottomNav(path: string): boolean {
   const p = path.split(/[?#]/)[0];
-  return p === "/start" || p === "/app" || p.startsWith("/app/");
+  return p === "/start" || p.startsWith("/start/") || p === "/app" || p.startsWith("/app/");
 }
