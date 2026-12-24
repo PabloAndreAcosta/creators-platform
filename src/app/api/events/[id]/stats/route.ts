@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { attendeeKey, attendeeName, bookingEmail, attachProfiles, loadExtraAttendance, type AttendanceKind, type BookingLike } from "@/lib/attendees";
 import { listingStatsAccess } from "@/lib/listings/stats-access";
+import { managedListingIds, statsListingIds } from "@/lib/listings/managed-listings";
+import { hasVenueCapabilityForListing } from "@/lib/venues/listing-access";
 import { stockholmLocalToUtcISO } from "@/lib/time";
 
 // Per-event attendee statistics: how many booked/came, who, and which of them
@@ -38,10 +40,22 @@ export async function GET(
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
+  // Vilka av ägarens evenemang räknas i "återkommande"? Ägaren och lokalens team
+  // med `stats` (som når alla lokalens evenemang) ser alla: null. En medarrangör
+  // ser bara dem hen själv har tillgång till, annars berättar siffran hur ofta en
+  // namngiven gäst går på ägarens andra kvällar.
+  let countedIds: Set<string> | null = null;
+  if (
+    user.id !== listing.user_id &&
+    !(await hasVenueCapabilityForListing(admin, user.id, eventId, "stats"))
+  ) {
+    const ids = access === "full" ? managedListingIds : statsListingIds;
+    countedIds = new Set([eventId, ...(await ids(admin, user.id))]);
+  }
+
   // The OWNER's attendee bookings (read via service role, filtered by the owner's
-  // creator_id — not the caller's, so a co-organizer sees the same data). Used
-  // both for this event's list and to detect repeat attendees across the owner's
-  // events.
+  // creator_id, not the caller's). Used both for this event's list and to detect
+  // repeat attendees across the events the caller may see.
   const { data: all } = await admin
     .from("bookings")
     .select("id, listing_id, customer_id, guest_name, guest_email, checked_in_at, created_at, status, amount_paid")
@@ -51,7 +65,12 @@ export async function GET(
   // Klipp på klippkort och volontärpass är ingen bokningsrad på kvällen men
   // lika mycket närvaro. Kvällens andel av kortet räknas som intäkt här.
   const extra = await loadExtraAttendance(admin, listing.user_id, { clipRevenue: true });
-  const allBookings = await attachProfiles(admin, [...((all ?? []) as unknown as BookingLike[]), ...extra]);
+  const allBookings = await attachProfiles(
+    admin,
+    [...((all ?? []) as unknown as BookingLike[]), ...extra].filter(
+      (b) => !countedIds || countedIds.has(b.listing_id)
+    )
+  );
 
   // distinct events per attendee key across the host
   const eventsByKey = new Map<string, Set<string>>();

@@ -2,9 +2,16 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { groupAttendees, attachProfiles, loadExtraAttendance, type BookingLike } from "@/lib/attendees";
+import { loadManagedBookings, managedListingIds } from "@/lib/listings/managed-listings";
 import { stockholmLocalToUtcISO } from "@/lib/time";
 
-// Aggregate attendee insights across all of the host's events.
+const COLUMNS =
+  "id, listing_id, customer_id, guest_name, guest_email, checked_in_at, created_at, scheduled_at, status, amount_paid";
+const STATUSES = ["confirmed", "completed"];
+
+// Besökarstatistik över alla egna evenemang och dem man är medarrangör på.
+// Medarrangören får bara med sina annonser, aldrig ägarens övriga, så
+// "återkommande" räknas inom det hen har tillgång till.
 export async function GET() {
   const supabase = await createClient();
   const {
@@ -16,15 +23,25 @@ export async function GET() {
 
   const { data: all } = await supabase
     .from("bookings")
-    .select("id, listing_id, customer_id, guest_name, guest_email, checked_in_at, created_at, scheduled_at, status, amount_paid")
+    .select(COLUMNS)
     .eq("creator_id", user.id)
-    .in("status", ["confirmed", "completed"]);
+    .in("status", STATUSES);
 
   // Klipp och volontärpass räknas som närvaro. Klippets belopp räknas INTE
   // här: hela kortköpet ligger redan som intäkt på kortets egen bokning.
   const admin = createAdminClient();
-  const extra = await loadExtraAttendance(admin, user.id, { clipRevenue: false });
-  const bookings = await attachProfiles(admin, [...((all ?? []) as unknown as BookingLike[]), ...extra]);
+  const managedIds = await managedListingIds(admin, user.id);
+  const [extra, managed, managedExtra] = await Promise.all([
+    loadExtraAttendance(admin, user.id, { clipRevenue: false }),
+    loadManagedBookings<BookingLike>(admin, user.id, managedIds, COLUMNS, { statuses: STATUSES }),
+    loadExtraAttendance(admin, { listingIds: managedIds }, { clipRevenue: false }),
+  ]);
+  // Ett klipp kan komma båda vägarna: eget kort, draget på en kväll man är
+  // medarrangör på. Raden räknas en gång.
+  const byId = new Map(
+    [...((all ?? []) as unknown as BookingLike[]), ...extra, ...managed, ...managedExtra].map((b) => [b.id, b])
+  );
+  const bookings = await attachProfiles(admin, [...byId.values()]);
   const attendees = groupAttendees(bookings);
 
   const uniqueAttendees = attendees.size;
@@ -47,7 +64,9 @@ export async function GET() {
   // upcoming events (nobody checked in yet) would drag the rate toward 0%.
   const endedById = new Map<string, boolean>();
   if (listingIds.length) {
-    const { data: listings } = await supabase
+    // Service-role: RLS döljer avstängda annonser för medarrangören. Id:na kommer
+    // från raderna ovan, som redan är begränsade.
+    const { data: listings } = await admin
       .from("listings")
       .select("id, title, event_date, event_end_time")
       .in("id", listingIds);
@@ -74,6 +93,9 @@ export async function GET() {
       checkedIn: v.checkedIn,
     }))
     .sort((a, b) => (b.eventDate ?? "").localeCompare(a.eventDate ?? ""));
+
+  const managedIdSet = new Set(managedIds);
+  const managedEventCount = listingIds.filter((id) => managedIdSet.has(id)).length;
 
   const totalRevenue = bookings.reduce((s, b) => s + (b.amount_paid || 0), 0);
   const eventCount = listingIds.length;
@@ -113,6 +135,7 @@ export async function GET() {
     totalCheckedIn,
     totalBookings: bookings.length,
     eventCount,
+    managedEventCount,
     totalRevenue,
     avgCheckInRate: endedBookings > 0 ? Math.round((endedCheckedIn / endedBookings) * 100) : 0,
     avgAttendeesPerEvent: eventCount > 0 ? Math.round(bookings.length / eventCount) : 0,

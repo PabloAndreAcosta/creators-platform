@@ -26,6 +26,8 @@ interface Insights {
   totalCheckedIn: number;
   totalBookings: number;
   eventCount: number;
+  /** Hur många av dem man är medarrangör på, inte äger. */
+  managedEventCount: number;
   totalRevenue: number;
   avgCheckInRate: number;
   avgAttendeesPerEvent: number;
@@ -126,6 +128,9 @@ export default function InsightsPage() {
         </Link>
         <h1 className="text-2xl font-bold">{t("pageTitle")}</h1>
         <p className="mt-1 text-sm text-[var(--usha-muted)]">{t("acrossAllEvents", { count: data.eventCount })}</p>
+        {data.managedEventCount > 0 && (
+          <p className="mt-1 text-xs text-[var(--usha-muted)]">{t("includesManaged", { count: data.managedEventCount })}</p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
