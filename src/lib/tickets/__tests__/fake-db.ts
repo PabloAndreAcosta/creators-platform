@@ -1,3 +1,5 @@
+import { ilikeMatches } from "./like";
+
 /**
  * En liten minnesdatabas med Supabase-klientens kedje-API, precis så mycket
  * som incheckningen använder: select/eq/is/in/order, update/insert,
@@ -77,7 +79,23 @@ export function fakeAdmin(db: FakeDb) {
           return q;
         },
         ilike(col: string, v: string) {
-          filters.push((r) => String(r[col] ?? "").toLowerCase() === v.toLowerCase());
+          filters.push((r) => ilikeMatches(r[col], v));
+          return q;
+        },
+        gt(col: string, v: string) {
+          filters.push((r) => r[col] != null && String(r[col]) > v);
+          return q;
+        },
+        lte(col: string, v: string) {
+          filters.push((r) => r[col] != null && String(r[col]) <= v);
+          return q;
+        },
+        // Bara de två formerna koden använder: kolumn.eq.värde och kolumn.cs.{värde}.
+        or(expr: string) {
+          const parts = expr.split(",").map((x) => /^(\w+)\.(eq|cs)\.\{?([^}]*)\}?$/.exec(x)!);
+          filters.push((r) =>
+            parts.some(([, col, op, v]) => (op === "eq" ? r[col] === v : Array.isArray(r[col]) && r[col].includes(v)))
+          );
           return q;
         },
         limit() {

@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { isEmailProven } from "@/lib/auth/email-proven";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { escapeLike } from "@/lib/email/match";
+import { withListings } from "@/lib/bookings/booked-listings";
 import { normalizeEmail } from "@/lib/email/normalize";
 import { appleWalletConfigured, googleWalletConfigured } from "@/lib/tickets/wallet";
 import { TicketsContent } from "./tickets-content";
@@ -22,7 +24,9 @@ function selfCheckinState(b: any, now: Date): "open" | "live" | null {
 }
 
 const BOOKING_SELECT =
-  "id, listing_id, scheduled_at, status, notes, amount_paid, stripe_payment_id, is_free, booking_type, creator_id, ticket_type_name, checked_in_at, guest_count, refunded_at, listings(title, category, price, listing_type, image_url, event_date, event_time, event_end_time, event_location)";
+  "id, listing_id, scheduled_at, status, notes, amount_paid, stripe_payment_id, is_free, booking_type, creator_id, ticket_type_name, checked_in_at, guest_count, refunded_at, sessions_total, sessions_redeemed, pass_expires_at";
+const LISTING_SELECT =
+  "title, category, price, listing_type, image_url, event_date, event_time, event_end_time, event_location";
 
 export default async function TicketsPage() {
   let bookings: any[] = [];
@@ -90,8 +94,8 @@ export default async function TicketsPage() {
           .select(BOOKING_SELECT)
           .is("customer_id", null)
           // Skiftlägesokänsligt: gamla gästrader kan vara sparade som de
-          // skrevs. ilike utan jokertecken är en ren jämförelse.
-          .ilike("guest_email", ownEmail)
+          // skrevs. Exakt adress i övrigt, se lib/email/match.ts.
+          .ilike("guest_email", escapeLike(ownEmail))
           .order("scheduled_at", { ascending: false });
         guest = data || [];
       }
@@ -99,7 +103,8 @@ export default async function TicketsPage() {
       // Merge + dedupe by id (a person may have both a guest and an account row).
       const byId = new Map<string, any>();
       for (const b of [...(own || []), ...guest]) byId.set(b.id, b);
-      const merged = Array.from(byId.values());
+      // Annonsen läses för sig: ett kort som slutat säljas är fortfarande köpt.
+      const merged: any[] = await withListings(Array.from(byId.values()), LISTING_SELECT);
 
       // Fetch creator info for each unique creator
       const creatorIds = Array.from(new Set(merged.map((b: any) => b.creator_id).filter(Boolean)));

@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import { getTranslations } from "next-intl/server";
+import { escapeLike } from "@/lib/email/match";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { adminDestinationsFor } from "@/lib/navigation/registry";
@@ -51,7 +52,7 @@ export default async function AdminFTaxPage({
     const org = normalizeOrgNumber(query);
     const { data } = org
       ? await admin.from("profiles").select(COLUMNS).eq("org_number", org).limit(1).maybeSingle()
-      : await admin.from("profiles").select(COLUMNS).ilike("email", query).maybeSingle();
+      : await admin.from("profiles").select(COLUMNS).ilike("email", escapeLike(query)).maybeSingle();
     profile = (data as Row | null) ?? null;
     if (profile) {
       const { data: h } = await admin
