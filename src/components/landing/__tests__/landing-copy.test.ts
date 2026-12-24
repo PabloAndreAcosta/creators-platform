@@ -73,6 +73,22 @@ describe("prisrutorna på landningssidan", () => {
   });
 });
 
+describe("startsidan", () => {
+  it("lovar inte Swish: det erbjuds bara på Ushas egna kvällar", () => {
+    // lib/swish/availability.ts kräver is_usha_owned_seller, och klippkort
+    // säljs aldrig med Swish. En ny kreatör får alltså inte Swish.
+    for (const l of LOCALES) expect(varden(msgs[l], "homePage").join(" "), `${l}.json`).not.toMatch(/swish/i);
+  });
+
+  it("tar priset ur koden, inte ur översättningen", () => {
+    for (const l of LOCALES) {
+      const pris = varden(msgs[l], "homePage.price.body").join(" ");
+      expect(pris, `${l}.json`).toContain("{rate} + {fixed}");
+      expect(varden(msgs[l], "homePage").join(" "), `${l}.json`).not.toMatch(/\d/);
+    }
+  });
+});
+
 describe("biljettsidan", () => {
   it("prissätter provisionen med både procent och fast del", () => {
     // Sedan 2026-11-13: 3,5 % + 3,50 kr per biljett. Serviceavgiften för

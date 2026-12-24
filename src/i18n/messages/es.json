@@ -676,9 +676,9 @@
       "seeAll": "Ver todo"
     },
     "meta": {
-      "title": "Usha Platform — Crea eventos, vende entradas, registra en la puerta",
-      "description": "Las herramientas para quien lleva la noche: entradas, bonos, registro en la puerta y liquidación con el local. El público descubre qué pasa. Con la seguridad de BankID y Stripe.",
-      "ogDescription": "Vende entradas para tus noches, registra en la puerta y liquida con el local. Con la seguridad de BankID y Stripe."
+      "title": "Usha Platform — Todo para tu noche en un solo lugar",
+      "description": "Vende entradas para tus noches, llena tu local o encuentra un plan. Entradas, bonos, control de acceso y liquidación en un solo lugar. Empezar es gratis.",
+      "ogDescription": "Para quien organiza, para quien tiene un local y para quien quiere salir. Empezar es gratis."
     },
     "nav": {
       "ecosystem": "Ecosistema",
@@ -714,16 +714,8 @@
       "downloadApp": "Descargar la app",
       "installed": "App instalada",
       "iosHelp": "iPhone (Safari): toca el icono de Compartir → «Añadir a la pantalla de inicio».",
-      "otherHelp": "Abre el menú de tu navegador (⋮) → «Instalar app» / «Añadir a la pantalla de inicio»."
-    },
-    "hero": {
-      "badge": "Seleccionados y verificados con BankID",
-      "headlinePart1": "Donde creadores, espacios y",
-      "headlinePart2": "público se encuentran",
-      "description": "Usha Platform es el ciclo que mantiene viva la vida creativa de Suecia: los creadores encuentran trabajo, los espacios llenan su calendario y el público descubre experiencias para recordar. Seguro con BankID y Stripe.",
-      "ctaPrimary": "Empieza gratis",
-      "ctaSecondary": "Explorar experiencias",
-      "eventsCta": "Ver eventos"
+      "otherHelp": "Abre el menú de tu navegador (⋮) → «Instalar app» / «Añadir a la pantalla de inicio».",
+      "homeScreenCta": "Añade Usha a la pantalla de inicio"
     },
     "ecosystem": {
       "title": "Cómo encaja",
@@ -995,14 +987,53 @@
       "venueDesc": "Llena tu calendario con creadores seleccionados",
       "audienceLabel": "Quiero vivir experiencias",
       "audienceDesc": "Descubre experiencias cerca de ti"
+    }
+  },
+  "homePage": {
+    "signup": "Crear cuenta gratis",
+    "hero": {
+      "title": "Todo para tu noche en un solo lugar",
+      "lead": "Usha ayuda a los creadores a vender entradas, a los locales a llenar su agenda y al público a encontrar el plan.",
+      "evenings": "Ver las noches",
+      "imageAlt": "La barra de Bacchi Syre en el casco antiguo de Estocolmo"
     },
-    "signupCta": {
-      "title": "Crea una cuenta: es gratis",
-      "description": "Una cuenta sirve para todo: comprar entradas, seguir a organizadores y vender lo tuyo cuando quieras."
+    "paths": {
+      "label": "Elige lo que va contigo",
+      "creatorTitle": "Organizo eventos",
+      "creatorBody": "Vende entradas y gestiona el acceso",
+      "venueTitle": "Tengo un local",
+      "venueBody": "Recibe a organizadores que tú apruebas",
+      "audienceTitle": "Quiero salir",
+      "audienceBody": "Entradas y bonos en un solo lugar"
     },
-    "homeCta": {
-      "title": "Encuentra tu lugar en el ciclo",
-      "description": "Tres grupos que se refuerzan mutuamente. Elige tu punto de entrada."
+    "steps": {
+      "title": "Así nace una noche",
+      "venueTitle": "El local dice que sí",
+      "venueBody": "El organizador publica la noche y el local la aprueba.",
+      "ticketsTitle": "El creador vende entradas",
+      "ticketsBody": "Con su propio enlace, bonos y pago con tarjeta.",
+      "doorTitle": "El público enseña la entrada en la puerta",
+      "doorBody": "Un escaneo y a bailar.",
+      "splitTitle": "Los ingresos se reparten",
+      "splitBody": "Las cuentas están listas después de la noche."
+    },
+    "happening": {
+      "title": "Ahora en Usha",
+      "manyDays": "Varios días a la semana",
+      "daysFrom": "{days} desde el {date}",
+      "weekdays": {
+        "0": "Domingos",
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábados"
+      }
+    },
+    "price": {
+      "title": "Empezar es gratis",
+      "body": "Pagas {rate} + {fixed} por entrada vendida. Sin cuota mensual, y las entradas gratuitas no cuestan nada."
     }
   },
   "serverNotifications": {

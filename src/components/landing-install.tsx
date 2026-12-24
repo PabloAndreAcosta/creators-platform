@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Share } from "lucide-react";
+import { Share } from "lucide-react";
 import { isNativeApp } from "@/lib/native";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -10,9 +10,9 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-// Centered install CTA for the bottom of the landing page. Triggers the native
-// install dialog on Android/Chrome and shows Add-to-Home-Screen steps on iOS.
-export function LandingInstall() {
+// "Lägg Usha på hemskärmen" i landningssidans prisruta. Öppnar webbläsarens egen
+// installationsruta på Android/Chrome och visar stegen på iPhone och i övriga.
+export function LandingInstall({ className }: { className: string }) {
   const t = useTranslations("landing.install");
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -49,17 +49,13 @@ export function LandingInstall() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <button
-        onClick={handleInstall}
-        className="glow-gold inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[var(--usha-gold)] to-[var(--usha-accent)] px-8 py-4 text-base font-bold text-black transition hover:scale-[1.02] hover:opacity-90"
-      >
-        <Download size={18} />
-        {t("appCta")}
+    <div className="flex flex-col gap-3">
+      <button type="button" onClick={handleInstall} aria-expanded={prompt ? undefined : showHelp} className={className}>
+        {t("homeScreenCta")}
       </button>
       {showHelp && (
-        <p className="flex items-start justify-center gap-1.5 text-xs text-[var(--usha-muted)]">
-          <Share size={13} className="mt-0.5 shrink-0" />
+        <p role="status" className="flex items-start gap-1.5 text-sm text-[var(--usha-muted)]">
+          <Share size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
           {isIOS ? t("iosHelp") : t("otherHelp")}
         </p>
       )}
