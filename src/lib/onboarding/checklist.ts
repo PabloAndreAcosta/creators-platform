@@ -84,7 +84,8 @@ export function buildOnboardingSteps(ctx: OnboardingContext): OnboardingStep[] {
         key: "customer_preferences",
         labelKey: "customerSetPreferences",
         done: !!ctx.hasPreferences,
-        href: "/app",
+        // Rutan öppnas från rekommendationerna, inte längre från startsidan.
+        href: "/app/recommendations",
         required: false,
       },
     ];

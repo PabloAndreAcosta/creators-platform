@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
 /**
- * Tillbaka-rad överst på en kväll i butiksappen. En iPhone har ingen
- * tillbakaknapp, och kvällens sida har ingen meny: utan raden var den lilla
- * brickan på affischen enda vägen ut.
+ * Tillbaka-rad överst på en kväll i butiksappen, och på biljettsidan i appen
+ * och för den som är inloggad. En iPhone har ingen tillbakaknapp, och sidorna
+ * har ingen meny: utan raden var den lilla brickan på affischen enda vägen ut.
  *
- * Renderas av servern bara för appens user agent. Det går eftersom kvällens
- * sida aldrig cachas (den läser inloggningen). Lägg den inte på en sida i
+ * Renderas av servern efter user agent eller inloggning. Det går eftersom de
+ * två sidorna aldrig cachas (de läser inloggningen). Lägg den inte på en sida i
  * CACHEABLE_PATHS.
  */
 export function NativeBackBar({ label, fallback }: { label: string; fallback: string }) {

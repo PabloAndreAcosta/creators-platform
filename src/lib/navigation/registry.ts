@@ -174,6 +174,10 @@ export const APP_DESTINATIONS: AppDestination[] = [
     group: "finance", roles: ["creator", "venue"], surfaces: ["more"] },
 
   // ---- Utforska -----------------------------------------------------------
+  // Publikens lista över kvällar. Säljarens "Evenemang" är de egna (/app/events),
+  // så de två har samma namn men aldrig samma roll. I mobilen är den en flik.
+  { path: "/app/kvallar", labelKey: "eveningsLabel", navLabelKey: "events", icon: CalendarDays,
+    group: "explore", roles: ["customer"], surfaces: ["sidebar"] },
   { path: "/app/search", labelKey: "searchLabel", descKey: "searchDesc", icon: Search,
     group: "explore", roles: "all", surfaces: ["more"] },
   { path: "/app/recommendations", labelKey: "recommendationsLabel", descKey: "recommendationsDesc", icon: Sparkles,

@@ -16,7 +16,7 @@ export async function loadEvenings(): Promise<EveningRow[]> {
   const { data } = await supabase
     .from("listings")
     .select(
-      "id, slug, title, price, event_date, event_time, event_end_time, event_venue, event_city, event_location, image_url, series_id, series_slug, capacity, tickets_sold, early_bird_start, early_bird_end, early_bird_price, public_sale_at, ticket_types(price)",
+      "id, slug, title, price, event_date, event_time, event_end_time, event_venue, event_city, event_location, image_url, series_id, series_slug, organizer_name, capacity, tickets_sold, early_bird_start, early_bird_end, early_bird_price, public_sale_at, ticket_types(price)",
     )
     .eq("is_active", true)
     .eq("is_public", true)

@@ -41,15 +41,15 @@ describe("BottomNav – Evenemang-fliken", () => {
 
   it("publiken går till evenemangslistan, inte marknadsplatsen", () => {
     const h = hrefs();
-    expect(h).toContain("/upplevelser");
+    expect(h).toContain("/app/kvallar");
+    // Webbens lista har webbens meny: där försvann den här fliken.
+    expect(h).not.toContain("/upplevelser");
     expect(h).not.toContain("/marketplace");
   });
 
-  it("fliken markeras på evenemangslistan och dess undersidor", () => {
-    state.pathname = "/upplevelser";
-    expect(activeHref()).toBe("/upplevelser");
-    state.pathname = "/upplevelser/stockholm";
-    expect(activeHref()).toBe("/upplevelser");
+  it("fliken markeras på evenemangslistan", () => {
+    state.pathname = "/app/kvallar";
+    expect(activeHref()).toBe("/app/kvallar");
   });
 
   it("värdar behåller sina egna evenemang", () => {

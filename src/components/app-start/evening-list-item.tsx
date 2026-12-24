@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { GOLD_TEXT } from "@/components/landing/styles";
 import { eveningDates } from "@/lib/app-start/dates";
 import type { StartEvening } from "@/lib/app-start/evenings";
 
-/** En kväll som rad: dag, namn, tid och plats, pris. */
-export async function EveningListItem({ evening: e }: { evening: StartEvening }) {
+/** En kväll som rad: dag, namn, tid och plats, pris. `owned`: gästen har redan biljett. */
+export async function EveningListItem({ evening: e, owned = false }: { evening: StartEvening; owned?: boolean }) {
   const t = await getTranslations("appStart");
   const { day, clock } = eveningDates(await getLocale());
 
@@ -32,7 +34,14 @@ export async function EveningListItem({ evening: e }: { evening: StartEvening })
             {[e.time && clock(e.time), e.place].filter(Boolean).join(" · ")}
           </span>
         </span>
-        <span className="whitespace-nowrap text-right text-[15px] font-semibold">{label}</span>
+        {owned ? (
+          <span className={`flex items-center gap-1 whitespace-nowrap text-right text-sm font-semibold ${GOLD_TEXT}`}>
+            <Check size={16} aria-hidden="true" />
+            {t("owned")}
+          </span>
+        ) : (
+          <span className="whitespace-nowrap text-right text-[15px] font-semibold">{label}</span>
+        )}
       </Link>
     </li>
   );

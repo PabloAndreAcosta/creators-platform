@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { isPassBooking, passRemaining, passSeriesIds, pickOccurrence, seriesOccurrences } from "@/lib/passes/series-pass";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { NativeBackBar } from "@/components/app-start/native-back-bar";
+import { ALL_EVENINGS_PATH } from "@/lib/cache/native-start";
+import { isNativeUserAgent } from "@/lib/native-return";
 import QRCode from "qrcode";
 import { Calendar, Clock, MapPin, CheckCircle2, XCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -385,6 +389,12 @@ export default async function GuestTicketPage({
   };
 
   return (
+    <>
+    {/* Startsidan leder hit med ett tryck, men sidan ligger utanför appens meny.
+        En iPhone har ingen tillbakaknapp, varken i appen eller från hemskärmen. */}
+    {(viewer || isNativeUserAgent((await headers()).get("user-agent"))) && (
+      <NativeBackBar label={(await getTranslations("appStart"))("back")} fallback={viewer ? "/app" : ALL_EVENINGS_PATH} />
+    )}
     <main className="flex min-h-screen items-center justify-center bg-[var(--usha-black)] px-4 py-10 text-[var(--usha-white)]">
       <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)]">
         <div className="border-b border-[var(--usha-border)] px-6 py-4 text-center">
@@ -717,5 +727,6 @@ export default async function GuestTicketPage({
         </div>
       </div>
     </main>
+    </>
   );
 }
