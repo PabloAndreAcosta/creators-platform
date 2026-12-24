@@ -453,6 +453,7 @@ export function BookButton({ listingId, price, isLoggedIn, ticketTypes = [], pas
           ),
         })}
       </p>
+      <p>{t("passTermsCanceled")}</p>
       <p>
         {t("passTermsWithdrawal")}{" "}
         <a href="/refund-policy" target="_blank" rel="noopener" className="text-[var(--usha-gold)] underline underline-offset-2">

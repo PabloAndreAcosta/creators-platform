@@ -2716,6 +2716,7 @@
     "swishNoCredit": "Välkomstavdraget dras bara vid kortbetalning.",
     "swishContinue": "Fortsätt till",
     "passTermsValidUntil": "Giltigt till {date}. Klipp som inte används före dess förfaller.",
+    "passTermsCanceled": "Ställs en kväll in förlängs kortet med en vecka. Läggs kvällarna ner får du tillbaka pengarna för klippen du har kvar.",
     "passTermsWithdrawal": "Du har 14 dagars ångerrätt från köpdagen. Du ångrar köpet med knappen Ångra köpet på biljetten.",
     "passTermsPolicyLink": "Avbokning och återbetalning",
     "passEarlyStartLabel": "Jag vill kunna använda kortet direkt. Ångrar jag mig inom 14 dagar dras en proportionell del av för de klipp jag använt."
@@ -2899,6 +2900,7 @@
   "ticketPage": {
     "passChip": "Klippkort · {remaining} av {total} kvar",
     "passValidUntil": "Giltigt till {date}. Oanvända klipp förfaller då.",
+    "passCanceled": "Ställs en kväll in förlängs kortet med en vecka. Läggs kvällarna ner får du tillbaka pengarna för klippen du har kvar.",
     "passCovers": "Ett klipp ger: {covers}",
     "walletApple": "Lägg till i Apple Wallet",
     "walletGoogle": "Spara i Google Wallet",
@@ -4992,7 +4994,8 @@
     "withdrawalRefundBenify": "Pengarna går tillbaka via Benify till samma förmånssaldo eller betalsätt som du använde, senast {date}.",
     "withdrawalSellerRefundBenify": "Köparen betalade via Benify (order {order}). Kreditera ordern i Benify senast {date}.",
     "passReceiptValidUntil": "Giltigt till {date}. Klipp som inte används före dess förfaller.",
-    "passReceiptWithdrawal": "Du har 14 dagars ångerrätt från köpdagen. Du ångrar köpet med knappen Ångra köpet på biljetten. Ställer säljaren in en kväll förlängs kortet.",
+    "passReceiptWithdrawal": "Du har 14 dagars ångerrätt från köpdagen. Du ångrar köpet med knappen Ångra köpet på biljetten.",
+    "passReceiptCanceled": "Ställs en kväll in förlängs kortet med en vecka. Läggs kvällarna ner får du tillbaka pengarna för klippen du har kvar.",
     "passExpirySubject": "Ditt klippkort {title} gäller till {date}",
     "passExpiryIntro": "Du har {remaining} klipp kvar på {title}. Kortet gäller till och med {date}.",
     "passExpiryLapse": "Klipp som inte används före dess förfaller och betalas inte tillbaka.",

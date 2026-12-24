@@ -2716,6 +2716,7 @@
     "swishNoCredit": "The welcome credit only applies to card payments.",
     "swishContinue": "Continue to",
     "passTermsValidUntil": "Valid until {date}. Punches not used by then expire.",
+    "passTermsCanceled": "If a night is cancelled, the card is extended by one week. If the nights are discontinued, you get your money back for the punches you have left.",
     "passTermsWithdrawal": "You have a 14-day right of withdrawal from the purchase day. You withdraw with the Withdraw from the purchase button on the ticket.",
     "passTermsPolicyLink": "Cancellations and refunds",
     "passEarlyStartLabel": "I want to be able to use the card right away. If I withdraw within 14 days, a proportional part is deducted for the punches I have used."
@@ -2899,6 +2900,7 @@
   "ticketPage": {
     "passChip": "Pass · {remaining} of {total} left",
     "passValidUntil": "Valid until {date}. Unused punches expire then.",
+    "passCanceled": "If a night is cancelled, the card is extended by one week. If the nights are discontinued, you get your money back for the punches you have left.",
     "passCovers": "One clip gives: {covers}",
     "walletApple": "Add to Apple Wallet",
     "walletGoogle": "Save to Google Wallet",
@@ -4992,7 +4994,8 @@
     "withdrawalRefundBenify": "The money is returned via Benify to the same benefit balance or payment method you used, no later than {date}.",
     "withdrawalSellerRefundBenify": "The buyer paid via Benify (order {order}). Credit the order in Benify no later than {date}.",
     "passReceiptValidUntil": "Valid until {date}. Punches not used by then expire.",
-    "passReceiptWithdrawal": "You have a 14-day right of withdrawal from the purchase day. You withdraw with the Withdraw from the purchase button on the ticket. If the seller cancels a night, the card is extended.",
+    "passReceiptWithdrawal": "You have a 14-day right of withdrawal from the purchase day. You withdraw with the Withdraw from the purchase button on the ticket.",
+    "passReceiptCanceled": "If a night is cancelled, the card is extended by one week. If the nights are discontinued, you get your money back for the punches you have left.",
     "passExpirySubject": "Your punch card {title} is valid until {date}",
     "passExpiryIntro": "You have {remaining} punches left on {title}. The card is valid up to and including {date}.",
     "passExpiryLapse": "Punches not used by then expire and are not refunded.",

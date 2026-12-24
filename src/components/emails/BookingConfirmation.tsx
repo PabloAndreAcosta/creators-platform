@@ -173,6 +173,9 @@ export default function BookingConfirmation({
                                   <p style={{ fontSize: 13, fontWeight: 600, color: "#fafaf9", margin: "0 0 6px" }}>
                                     {t("passReceiptValidUntil", { date: formatEmailDate(passValidUntil, locale, DATE_FORMAT) })}
                                   </p>
+                                  <p style={{ fontSize: 12, color: "#a1a1a1", margin: "0 0 6px", lineHeight: 1.6 }}>
+                                    {t("passReceiptCanceled")}
+                                  </p>
                                   <p style={{ fontSize: 12, color: "#a1a1a1", margin: 0, lineHeight: 1.6 }}>
                                     {t("passReceiptWithdrawal")}
                                   </p>
