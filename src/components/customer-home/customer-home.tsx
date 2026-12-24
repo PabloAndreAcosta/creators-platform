@@ -7,33 +7,14 @@ import { CARD, GOLD_TEXT, PRIMARY, SECONDARY } from "@/components/landing/styles
 import { EveningHeroCard } from "@/components/app-start/evening-hero-card";
 import { EveningListItem } from "@/components/app-start/evening-list-item";
 import { eveningDates } from "@/lib/app-start/dates";
+import { whenText } from "./when-text";
 import { buildMapsHref } from "@/lib/listings/maps";
-import type { CustomerHome, HomePass, HomeTicket, When } from "@/lib/customer-home/home";
+import type { CustomerHome, HomePass, HomeTicket } from "@/lib/customer-home/home";
 import { stockholmDay } from "@/lib/tickets/event-day";
 
 /** Fler klipp än så här ritas inte som prickar: de går inte att räkna med ögat. */
 const MAX_DOTS = 10;
 const H2 = "text-xl font-semibold tracking-[-0.01em]";
-
-async function whenText() {
-  const t = await getTranslations("customerHome.when");
-  const { day } = eveningDates(await getLocale());
-  const name = (w: When) =>
-    w.kind === "weekday"
-      ? day(w.date, { weekday: "long" })
-      : w.kind === "date"
-        ? day(w.date, { day: "numeric", month: "long" })
-        : null;
-  return {
-    /** "i kväll", "på torsdag", "den 7 januari" */
-    inSentence: (w: When) => {
-      const n = name(w);
-      return n === null ? t(w.kind) : t(w.kind, { day: n });
-    },
-    /** "i kväll", "torsdag", "7 januari" */
-    bare: (w: When) => name(w) ?? t(w.kind),
-  };
-}
 
 /**
  * Publikens startsida. Ordningen är frågornas: när dansar jag nästa gång, vad

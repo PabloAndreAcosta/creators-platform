@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { User } from "@supabase/supabase-js";
 import { normalizeRole } from "@/lib/roles";
+import { CreatorHomePage } from "./creator-home-page";
 import { CustomerHomePage } from "./customer-home-page";
 import { HomeContent } from "./home-content";
 import { getFeedPosts } from "./feed/queries";
@@ -50,8 +51,8 @@ interface Listing {
 }
 
 /**
- * Rollen avgör vilken startsida som hämtas. Publiken har en egen med sina egna
- * frågor (customer-home-page.tsx); förut kördes säljarens frågor för alla.
+ * Rollen avgör vilken startsida som hämtas. Publiken och kreatören har egna,
+ * med sina egna frågor (customer-home-page.tsx, creator-home-page.tsx).
  */
 export default async function AppHomePage() {
   const user = await getCurrentUser();
@@ -70,12 +71,15 @@ export default async function AppHomePage() {
     if ((normalizeRole(profile?.role) ?? "customer") === "customer") {
       return <CustomerHomePage user={user} profile={profile} />;
     }
+    if (profile && normalizeRole(profile.role) === "creator") {
+      return <CreatorHomePage user={user} profile={profile} />;
+    }
   }
-  return <SellerHomePage user={user} profile={profile} />;
+  return <VenueHomePage user={user} profile={profile} />;
 }
 
-/** Kreatörens och lokalens startsida. */
-async function SellerHomePage({ user, profile }: { user: User | null; profile: Profile | null }) {
+/** Lokalens startsida. */
+async function VenueHomePage({ user, profile }: { user: User | null; profile: Profile | null }) {
   let listings: Listing[] = [];
   let ownServices: OwnListing[] = [];
   let ownServicesCount = 0;

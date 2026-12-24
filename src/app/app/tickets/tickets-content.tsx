@@ -13,6 +13,7 @@ import { ShareEventButton } from "@/components/share-event-button";
 import { openCheckout } from "@/lib/native-oauth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ticketStatus } from "@/lib/tickets/ticket-status";
 import { passView, type PassView } from "@/lib/passes/pass-view";
 import { SelfCheckinButton } from "@/components/tickets/self-checkin-button";
 
@@ -70,6 +71,7 @@ interface BookingData {
     image_url?: string | null;
     event_date?: string | null;
     event_time?: string | null;
+    event_end_time?: string | null;
     event_location?: string | null;
   } | null;
   creator: {
@@ -167,20 +169,13 @@ function bookingToTicket(
 ): TicketData {
   const scheduledDate = new Date(booking.scheduled_at);
   const now = new Date();
-  const isPast = scheduledDate < now;
-  const isCompleted = booking.status === "completed" || booking.status === "canceled";
-
   const pass = passView(booking, now);
-  let status: "active" | "used" | "upcoming";
-  if (pass) {
-    // Ett kort är använt när det inte går att använda, inte när köpdagen passerat.
-    status = pass.usable ? "active" : "used";
-  } else if (isCompleted || isPast) {
-    status = "used";
-  } else {
-    const hoursUntil = (scheduledDate.getTime() - now.getTime()) / (1000 * 60 * 60);
-    status = hoursUntil <= 24 ? "active" : "upcoming";
-  }
+  // Ett kort är använt när det inte går att använda, inte när köpdagen passerat.
+  const status = pass
+    ? pass.usable
+      ? "active"
+      : "used"
+    : ticketStatus({ ...booking, listing: booking.listings }, now);
 
   const listing = booking.listings;
   let displayDate: string;
