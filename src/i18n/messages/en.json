@@ -2231,86 +2231,63 @@
   },
   "forCreators": {
     "meta": {
-      "title": "For creators – the tools to run your nights | Usha Platform",
-      "description": "Tickets, punch cards, memberships, door check-in and settlement with the venue — in one tool. No monthly cost, 3.5% + SEK 3.50 per ticket sold."
+      "title": "For organisers – Sell tickets to your night | Usha Platform",
+      "description": "Post your night, share the link and let guests in with your phone. Tickets, punch cards, door check-in and splitting with the venue are included. No monthly fee."
     },
     "hero": {
-      "h1": "Everything it takes to run a night",
-      "sub": "Tickets, punch cards, memberships, door check-in and settlement with the venue. No monthly cost — 3.5% + SEK 3.50 per ticket sold, 0 SEK when the night is free.",
-      "cta": "Create a profile for free"
+      "title": "Sell tickets to your night",
+      "lead": "Post your night, share the link and let guests in with your phone.",
+      "cta": "Create your first night"
     },
-    "loop": {
-      "title": "And you never run the night alone",
-      "body": "Share the admin with a co-host, let someone on the crew scan at the door, and pay out fees through the platform. More venues and more visitors on Usha also means more stages for you."
-    }
+    "included": {
+      "title": "What's included",
+      "ticketsTitle": "Tickets and punch cards",
+      "ticketsBody": "Guests buy on the night's own page, with or without an account.",
+      "doorTitle": "The door",
+      "doorBody": "Scan tickets at the door or let guests check themselves in.",
+      "splitTitle": "Splitting the income",
+      "splitBody": "If you share with the venue, their part is worked out after each night."
+    },
+    "price": {
+      "title": "What it costs",
+      "body": "per ticket sold. On a {price} ticket the fee is {fee}. No monthly fee, and free tickets cost nothing."
+    },
+    "selling": "Selling on Usha now",
+    "more": "More about selling tickets"
   },
   "forVenues": {
     "meta": {
-      "title": "For venues – Usha Platform",
-      "description": "A living programme without becoming a booker. Organisers put on nights at your venue, you approve them, we handle tickets, check-in and settlement. Free profile, terms in your own agreement."
+      "title": "For venues – Fill your venue on the nights it stands empty | Usha Platform",
+      "description": "Organisers post nights at your venue, you approve them, and we handle tickets, check-in and settlement. The profile is free and the terms are set in your own agreement."
     },
     "hero": {
-      "h1": "A living programme – without becoming a booker",
-      "sub": "Organisers put on nights at your venue, you approve what is shown, and we handle tickets, check-in and settlement. The profile is free. We agree the terms in a separate agreement with each venue.",
-      "cta": "Create a venue account"
-    },
-    "loop": {
-      "title": "How the cycle works for you",
-      "body": "More creators means more to fill your stage with. And more visitors find your venue through the nights that happen there."
-    },
-    "values": {
-      "one": "A curated supply",
-      "oneDesc": "Creators verify themselves with BankID before they can sell.",
-      "two": "No booking admin",
-      "twoDesc": "We handle tickets, check-in and settlement – you skip the legwork.",
-      "three": "You stay in control",
-      "threeDesc": "Nothing appears at your venue until you have said yes. Say yes to what fits your venue."
+      "title": "Fill your venue on the nights it stands empty",
+      "lead": "Organisers post nights at your venue and you choose which ones to approve. We handle tickets, check-in and settlement.",
+      "talk": "Talk to us",
+      "signup": "Create a venue account",
+      "mailLabel": "Or email",
+      "mailSubject": "We have a venue"
     },
     "steps": {
       "title": "How it works",
-      "s1Title": "Create a venue account",
-      "s1Body": "Sign up as a venue and fill in your venue page: name, image, address and a few lines about you. It takes a few minutes and costs nothing.",
-      "s2Title": "We sign an agreement",
-      "s2Body": "We talk through how you want it to work and sign a separate agreement with you. It sets out what applies to your venue.",
-      "s3Title": "Organisers put on nights at your venue",
-      "s3Body": "When an organiser names you as the venue, you get a request. You approve it or decline. If you want to put on your own nights, you do that yourselves; the account then needs to be verified with BankID.",
-      "s4Title": "The night",
-      "s4Body": "Guests get their ticket with a QR code by email. At the door you check them in with an ordinary phone, and your staff can be allowed to scan.",
-      "s5Title": "Settlement and money",
-      "s5Body": "Each night is settled on its own, with a statement. The money is transferred the day after the night and is usually in the account within a couple of days."
-    },
-    "control": {
-      "title": "You decide over your venue",
-      "sub": "This is in the app for venues today.",
-      "approvalTitle": "Approval",
-      "approvalBody": "Nothing appears on your page until you have approved it under Requests. An approval covers one event at a time.",
-      "teamTitle": "The venue team",
-      "teamBody": "Invite colleagues and choose what each of them can do: create events, see bookings, scan at the door, send messages, see statistics or manage the venue page. The finances always stay with the owner account.",
-      "pageTitle": "The venue page",
-      "pageBody": "Your own page on usha.se gathers the nights at your venue, upcoming ones first. You can share it in your own channels.",
-      "followersTitle": "Follower emails",
-      "followersBody": "Visitors can follow you. When a new night at your venue is approved, your followers get an email about it."
-    },
-    "cost": {
-      "title": "What it costs",
-      "free": "0 SEK",
-      "freeSub": "for the profile, no monthly fee",
-      "fee": "Whoever sells tickets pays 3.5% + SEK 3.50 per ticket sold.",
-      "freeEvents": "Free events cost nothing.",
-      "agreementTitle": "Your agreement",
-      "agreementBody": "We agree the terms in a separate agreement with each venue. There is no standard model. One venue shares the revenue, another rents out the space and a third lends it for free as marketing.",
-      "payout": "If you get a share of the night, the money is transferred the day after the night and is usually in the account within a couple of days.",
-      "payee": "To receive money, the venue needs to be a limited company, a sole trader or an association with a Swedish organisation number and F-tax."
+      "askTitle": "The organiser asks",
+      "askBody": "You see who it is, which day and what kind of night it is.",
+      "answerTitle": "You say yes or no",
+      "answerBody": "Nothing appears on your page until you have said yes.",
+      "splitTitle": "The income is shared as agreed",
+      "splitBody": "If you get a share, we email you the figures every month: tickets sold and your part, night by night."
     },
     "example": {
-      "eyebrow": "Example",
-      "title": "Bacchi Syre in Stockholm",
-      "body": "At Bacchi Syre, The Lab runs on Thursdays and Brazilian Zouk on Tuesdays. The organisers put on the nights, Bacchi approves them, and the nights appear on Bacchi's own page.",
+      "title": "Bacchi Syre, Stockholm Old Town",
+      "body": "The Lab on Thursdays and Brazilian Zouk on Tuesdays.",
       "cta": "See Bacchi Syre's page"
     },
+    "cost": {
+      "title": "The profile is free",
+      "body": "Whoever sells tickets pays {rate} + {fixed} per ticket sold. Everything else is set in a separate agreement with each venue: one shares the income, another rents out the space and a third lends it for free."
+    },
     "faq": {
-      "title": "Questions &",
-      "titleHighlight": "answers",
+      "title": "Common questions",
       "q1": "What does it cost to be a venue?",
       "a1": "The profile is free and there is no monthly fee. Whoever sells tickets pays 3.5% + SEK 3.50 per ticket. Everything else is in your agreement.",
       "q2": "Can anything appear at our venue without our yes?",
@@ -2324,11 +2301,7 @@
       "q6": "Can staff help without seeing the finances?",
       "a6": "Yes. In the venue team you choose what each person can do, for example scan at the door or put on nights. Payouts and company details cannot be shared."
     },
-    "contact": {
-      "title": "Want to talk first?",
-      "body": "Write to us and we will tell you how it could work at your venue. The full walkthrough of the platform is in the guide.",
-      "guide": "Read the guide"
-    }
+    "more": "More for venues"
   },
   "forAudience": {
     "meta": {
@@ -4668,9 +4641,9 @@
     "free": "Free"
   },
   "meta": {
-    "siteTitle": "Usha Platform — Create events, sell tickets, check in at the door",
-    "siteDescription": "The platform for creators and experiences: create events in minutes, sell tickets with QR and check guests in at the door — secure with BankID and Stripe.",
-    "siteOgDescription": "Create events, sell tickets and check in at the door — all in one app."
+    "siteTitle": "Usha Platform — Everything for your night in one place",
+    "siteDescription": "Sell tickets to your nights, fill your venue or find something to go to. Tickets, punch cards, door check-in and settlement in one place.",
+    "siteOgDescription": "For those who run events, those who have a venue and those who want to go out."
   },
   "platserPage": {
     "detail": {

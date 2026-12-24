@@ -2231,86 +2231,63 @@
   },
   "forCreators": {
     "meta": {
-      "title": "För kreatörer – verktygen för att driva dina kvällar | Usha Platform",
-      "description": "Biljetter, klippkort, medlemskap, incheckning i dörren och avräkning med lokalen — i ett verktyg. Ingen månadskostnad, 3,5 % + 3,50 kr per såld biljett."
+      "title": "För arrangörer – Sälj biljetter till din kväll | Usha Platform",
+      "description": "Lägg upp kvällen, dela länken och släpp in gästerna med mobilen. Biljetter, klippkort, insläpp och uppdelning med lokalen ingår. Ingen månadsavgift."
     },
     "hero": {
-      "h1": "Allt som krävs för att driva en kväll",
-      "sub": "Biljetter, klippkort, medlemskap, incheckning i dörren och avräkning med lokalen. Ingen månadskostnad — 3,5 % + 3,50 kr per såld biljett, 0 kr när kvällen är gratis.",
-      "cta": "Skapa profil gratis"
+      "title": "Sälj biljetter till din kväll",
+      "lead": "Lägg upp kvällen, dela länken och släpp in gästerna med mobilen.",
+      "cta": "Skapa din första kväll"
     },
-    "loop": {
-      "title": "Och du står aldrig ensam med kvällen",
-      "body": "Dela administrationen med en medarrangör, låt någon i crewet skanna i dörren, och betala ut gage direkt via plattformen. Fler platser och fler besökare på Usha betyder dessutom fler scener för dig."
-    }
+    "included": {
+      "title": "Det här ingår",
+      "ticketsTitle": "Biljetter och klippkort",
+      "ticketsBody": "Gästen köper på kvällens sida, med eller utan konto.",
+      "doorTitle": "Insläppet",
+      "doorBody": "Skanna biljetten i dörren eller låt gästen göra det själv.",
+      "splitTitle": "Uppdelning av intäkten",
+      "splitBody": "Delar du med lokalen räknas andelen ut efter varje kväll."
+    },
+    "price": {
+      "title": "Vad det kostar",
+      "body": "per såld biljett. Kostar biljetten {price} blir avgiften {fee}. Ingen månadsavgift, och gratisbiljetter kostar inget."
+    },
+    "selling": "Säljer på Usha nu",
+    "more": "Läs mer om att sälja biljetter"
   },
   "forVenues": {
     "meta": {
-      "title": "För lokaler – Usha Platform",
-      "description": "Levande program utan att bli bokare. Arrangörer lägger upp kvällar hos er, ni godkänner, vi sköter biljetter, incheckning och avräkning. Gratis profil, villkoren i ett eget avtal."
+      "title": "För lokaler – Fyll lokalen de kvällar den står tom | Usha Platform",
+      "description": "Arrangörer lägger upp kvällar hos er, ni godkänner dem och vi sköter biljetter, incheckning och avräkning. Profilen är gratis, villkoren står i ett eget avtal."
     },
     "hero": {
-      "h1": "Levande program – utan att bli bokare",
-      "sub": "Arrangörer lägger upp kvällar hos er, ni godkänner vad som syns och vi sköter biljetter, incheckning och avräkning. Profilen är gratis. Villkoren bestämmer vi i ett eget avtal med varje lokal.",
-      "cta": "Skapa lokalkonto"
-    },
-    "loop": {
-      "title": "Så snurrar kretsloppet för er",
-      "body": "Fler kreatörer betyder mer att fylla er scen med. Och fler besökare hittar er lokal genom kvällarna som händer hos er."
-    },
-    "values": {
-      "one": "Kuraterat utbud",
-      "oneDesc": "Kreatörerna verifierar sig med BankID innan de kan sälja.",
-      "two": "Ingen bokningsadmin",
-      "twoDesc": "Vi sköter biljetter, incheckning och avräkning – ni slipper jobbet.",
-      "three": "Ni behåller kontrollen",
-      "threeDesc": "Inget syns hos er förrän ni sagt ja. Säg ja till det som passar er lokal."
+      "title": "Fyll lokalen de kvällar den står tom",
+      "lead": "Arrangörer lägger upp kvällar hos er, ni väljer vilka ni godkänner. Vi sköter biljetter, incheckning och avräkning.",
+      "talk": "Prata med oss",
+      "signup": "Skapa lokalkonto",
+      "mailLabel": "Eller mejla",
+      "mailSubject": "Vi har en lokal"
     },
     "steps": {
       "title": "Så går det till",
-      "s1Title": "Skapa ett lokalkonto",
-      "s1Body": "Registrera er som lokal och fyll i lokalsidan: namn, bild, adress och några rader om er. Det tar några minuter och kostar ingenting.",
-      "s2Title": "Vi skriver ett avtal",
-      "s2Body": "Vi pratar igenom hur ni vill ha det och skriver ett eget avtal med er. Där står vad som gäller för just er lokal.",
-      "s3Title": "Arrangörer lägger upp kvällar hos er",
-      "s3Body": "När en arrangör anger er som lokal får ni en förfrågan. Ni godkänner eller tackar nej. Vill ni lägga upp egna kvällar gör ni det själva; då behöver kontot vara verifierat med BankID.",
-      "s4Title": "Kvällen",
-      "s4Body": "Gästerna får sin biljett med QR-kod på mejl. I dörren checkar ni in med en vanlig telefon, och er personal kan få rätt att skanna.",
-      "s5Title": "Avräkning och pengar",
-      "s5Body": "Varje kväll räknas av för sig, med underlag. Pengarna förs över dagen efter kvällen och brukar finnas på kontot inom ett par dagar."
-    },
-    "control": {
-      "title": "Ni bestämmer över er lokal",
-      "sub": "Det här finns i appen för lokaler i dag.",
-      "approvalTitle": "Godkännandet",
-      "approvalBody": "Ingenting syns på er sida förrän ni godkänt det under Förfrågningar. Ett godkännande gäller ett arrangemang i taget.",
-      "teamTitle": "Lokalteamet",
-      "teamBody": "Bjud in kollegor och välj vad var och en får göra: skapa evenemang, se bokningar, skanna i dörren, skicka utskick, se statistik eller sköta lokalsidan. Ekonomin stannar alltid hos ägarkontot.",
-      "pageTitle": "Lokalsidan",
-      "pageBody": "Er egen sida på usha.se samlar kvällarna hos er, de kommande först. Den kan ni dela i era egna kanaler.",
-      "followersTitle": "Följarmejlen",
-      "followersBody": "Besökare kan följa er. När en ny kväll hos er är godkänd får följarna ett mejl om den."
-    },
-    "cost": {
-      "title": "Vad det kostar",
-      "free": "0 kr",
-      "freeSub": "för profilen, utan månadskostnad",
-      "fee": "Den som säljer biljetter betalar 3,5 % + 3,50 kr per såld biljett.",
-      "freeEvents": "Gratis evenemang kostar ingenting.",
-      "agreementTitle": "Avtalet med er",
-      "agreementBody": "Villkoren bestämmer vi i ett eget avtal med varje lokal. Det finns ingen standardmodell. En lokal delar intäkterna, en annan hyr ut ytan och en tredje lånar ut den gratis som marknadsföring.",
-      "payout": "Får ni en andel av kvällen förs pengarna över dagen efter kvällen och brukar finnas på kontot inom ett par dagar.",
-      "payee": "För att ta emot pengar behöver lokalen vara ett aktiebolag, en enskild firma eller en förening med svenskt organisationsnummer och F-skatt."
+      "askTitle": "Arrangören frågar",
+      "askBody": "Ni ser vem det är, vilken dag och vad det är för kväll.",
+      "answerTitle": "Ni svarar ja eller nej",
+      "answerBody": "Inget syns på er sida innan ni sagt ja.",
+      "splitTitle": "Intäkten delas som ni avtalat",
+      "splitBody": "Får ni en andel mejlar vi underlaget varje månad: sålda biljetter och er del, kväll för kväll."
     },
     "example": {
-      "eyebrow": "Exempel",
-      "title": "Bacchi Syre i Stockholm",
-      "body": "Hos Bacchi Syre går The Lab på torsdagar och Brazilian Zouk på tisdagar. Arrangörerna lägger upp kvällarna, Bacchi godkänner dem, och kvällarna syns på Bacchis egen sida.",
+      "title": "Bacchi Syre, Gamla stan",
+      "body": "The Lab på torsdagar och Brazilian Zouk på tisdagar.",
       "cta": "Se Bacchi Syres sida"
     },
+    "cost": {
+      "title": "Profilen är gratis",
+      "body": "Den som säljer biljetter betalar {rate} + {fixed} per såld biljett. Resten bestämmer vi i ett eget avtal med varje lokal: en delar intäkterna, en annan hyr ut ytan och en tredje lånar ut den gratis."
+    },
     "faq": {
-      "title": "Frågor &",
-      "titleHighlight": "svar",
+      "title": "Vanliga frågor",
       "q1": "Vad kostar det att vara lokal?",
       "a1": "Profilen är gratis och det finns ingen månadskostnad. Den som säljer biljetter betalar 3,5 % + 3,50 kr per biljett. Allt annat står i avtalet med er.",
       "q2": "Syns något hos oss utan att vi sagt ja?",
@@ -2324,11 +2301,7 @@
       "q6": "Kan personalen hjälpa till utan att se ekonomin?",
       "a6": "Ja. I lokalteamet väljer ni vad var och en får göra, till exempel skanna i dörren eller lägga upp kvällar. Utbetalningar och bolagsuppgifter kan inte delas ut."
     },
-    "contact": {
-      "title": "Vill ni prata först?",
-      "body": "Skriv till oss, så berättar vi hur det kan se ut hos er. Hela genomgången av plattformen finns i guiden.",
-      "guide": "Läs guiden"
-    }
+    "more": "Läs mer för lokaler"
   },
   "forAudience": {
     "meta": {
@@ -4668,9 +4641,9 @@
     "free": "Gratis"
   },
   "meta": {
-    "siteTitle": "Usha Platform — Skapa event, sälj biljetter, checka in i dörren",
-    "siteDescription": "Plattformen för kreatörer och upplevelser: skapa event på minuter, sälj biljetter med QR och checka in gästerna i dörren — tryggt med BankID och Stripe.",
-    "siteOgDescription": "Skapa event, sälj biljetter och checka in i dörren — allt i en app."
+    "siteTitle": "Usha Platform — Allt för din kväll på ett ställe",
+    "siteDescription": "Sälj biljetter till dina kvällar, fyll din lokal eller hitta något att gå på. Biljetter, klippkort, incheckning i dörren och avräkning på ett ställe.",
+    "siteOgDescription": "För den som arrangerar, den som har en lokal och den som vill gå ut."
   },
   "platserPage": {
     "detail": {

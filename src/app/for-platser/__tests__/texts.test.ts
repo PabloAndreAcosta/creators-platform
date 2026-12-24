@@ -22,10 +22,16 @@ describe("/for-platser texter", () => {
 
   it("sv: en enda version av kostnaden", () => {
     const fv = (sv as any).forVenues;
-    expect(fv.cost.fee).toContain("3,5 % + 3,50 kr");
+    // Satsen kommer ur PLATFORM_COMMISSION, inte ur översättningen.
+    for (const m of [sv, en, es] as any[]) expect(m.forVenues.cost.body).toContain("{rate} + {fixed}");
     expect(fv.faq.a1).toContain("3,5 % + 3,50 kr");
     const all = JSON.stringify(fv);
     expect(all).not.toMatch(/sätter villkoren|väljer modell|8 %/);
+  });
+
+  it("sv: lovar inte att arrangörer hittar en ny lokal av sig själva", () => {
+    // /platser visar bara lokaler med en kommande kväll (lib/venues/directory.ts).
+    expect(JSON.stringify((sv as any).forVenues)).not.toMatch(/hittar (er|dig)/i);
   });
 
   it("sv: utbetalningen beskrivs som Pablo formulerat den", () => {

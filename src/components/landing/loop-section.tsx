@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import { RefreshCw } from "lucide-react";
 
-type Ns = "forCreators" | "forVenues" | "forAudience";
+// Säljsidorna för kreatörer och lokaler har egna sidor sedan 2026-12-24.
+type Ns = "forAudience";
 
 /** "How the cycle works for you" — the flywheel told from this audience's
  *  self-interest. Copy driven by the page's namespace. */

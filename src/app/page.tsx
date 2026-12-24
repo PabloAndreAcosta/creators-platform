@@ -10,6 +10,7 @@ import { InstallPrompt } from "@/components/install-prompt";
 import { SiteNav } from "@/components/landing/site-nav";
 import { HappeningNow } from "@/components/landing/happening-now";
 import { Footer } from "@/components/landing/footer";
+import { CARD, GOLD_TEXT, H2, PAGE, PRIMARY, SECONDARY } from "@/components/landing/styles";
 import { RedirectIfAuthed } from "@/components/landing/redirect-if-authed";
 import { homeHeadLinksForRequest, homeOpenGraph } from "@/lib/seo/metadata";
 import { commissionTextParts } from "@/lib/stripe/payout-example";
@@ -95,14 +96,6 @@ function organizationJsonLd(sameAs: string[]) {
   };
 }
 
-const PRIMARY =
-  "flex min-h-[50px] items-center justify-center rounded-xl bg-[var(--usha-gold)] px-6 text-center text-base font-semibold text-[#17120a] transition hover:opacity-90";
-const SECONDARY =
-  "flex min-h-[50px] items-center justify-center rounded-xl border border-[color:color-mix(in_srgb,var(--usha-white)_35%,transparent)] px-6 text-center text-base font-semibold text-[var(--usha-white)] transition hover:border-[var(--usha-gold)]";
-// Guldet är för ljust som text på vit botten (ca 2,9:1). Inblandad
-// förgrundsfärg gör det mörkare i ljust läge och ljusare i mörkt.
-const GOLD_TEXT = "text-[color:color-mix(in_srgb,var(--usha-gold)_70%,var(--usha-white))]";
-
 /* ─────────────── HERO: vad det är, tre vägar in, en bild ─────────────── */
 /**
  * I mobilen kommer vägarna före bilden: den som är här för att arrangera ska
@@ -183,7 +176,7 @@ function Steps() {
 
   return (
     <section>
-      <h2 className="text-xl font-semibold tracking-[-0.01em] lg:text-3xl">{t("title")}</h2>
+      <h2 className={H2}>{t("title")}</h2>
       <ol className="mt-5 lg:mt-10 lg:grid lg:grid-cols-4">
         {steps.map((s, i) => {
           const last = i === steps.length - 1;
@@ -221,7 +214,7 @@ function Price() {
   const { rate, fixed } = commissionTextParts(useLocale());
 
   return (
-    <section className="flex flex-col gap-[18px] rounded-[18px] bg-[var(--usha-card)] px-5 py-[22px] ring-1 ring-[var(--usha-border)] lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:p-12">
+    <section className={`${CARD} flex flex-col gap-[18px] px-5 py-[22px] lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:p-12`}>
       <div className="lg:max-w-xl">
         <h2 className="text-[22px] font-semibold leading-tight lg:text-4xl">{t("price.title")}</h2>
         <p className="mt-3 text-base text-[var(--usha-muted)] lg:text-lg">{t("price.body", { rate, fixed })}</p>
@@ -264,7 +257,7 @@ export default async function Home() {
           visitors and crawlers always get the full landing HTML. */}
       <RedirectIfAuthed />
       <SiteNav />
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pb-14 pt-[88px] sm:px-6 lg:gap-24 lg:pb-28 lg:pt-32">
+      <div className={PAGE}>
         <Hero />
         <Steps />
         <HappeningNow />

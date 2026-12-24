@@ -2231,86 +2231,63 @@
   },
   "forCreators": {
     "meta": {
-      "title": "Para creadores: las herramientas para llevar tus noches | Usha Platform",
-      "description": "Entradas, bonos, membresías, registro en la puerta y liquidación con el local, en una sola herramienta. Sin coste mensual, 3,5 % + 3,50 SEK por entrada vendida."
+      "title": "Para organizadores: vende entradas para tu noche | Usha Platform",
+      "description": "Publica tu noche, comparte el enlace y da acceso con el móvil. Entradas, bonos, control de acceso y reparto con el local incluidos. Sin cuota mensual."
     },
     "hero": {
-      "h1": "Todo lo que hace falta para llevar una noche",
-      "sub": "Entradas, bonos, membresías, registro en la puerta y liquidación con el local. Sin coste mensual: 3,5 % + 3,50 SEK por entrada vendida, 0 SEK si la noche es gratuita.",
-      "cta": "Crea tu perfil gratis"
+      "title": "Vende entradas para tu noche",
+      "lead": "Publica la noche, comparte el enlace y da acceso a los invitados con el móvil.",
+      "cta": "Crea tu primera noche"
     },
-    "loop": {
-      "title": "Y nunca llevas la noche en solitario",
-      "body": "Comparte la gestión con un coorganizador, deja que alguien del equipo escanee en la puerta y paga los cachés desde la plataforma. Más locales y más visitantes en Usha también significan más escenarios para ti."
-    }
+    "included": {
+      "title": "Qué incluye",
+      "ticketsTitle": "Entradas y bonos",
+      "ticketsBody": "El público compra en la página de la noche, con o sin cuenta.",
+      "doorTitle": "El acceso",
+      "doorBody": "Escanea la entrada en la puerta o deja que el invitado lo haga solo.",
+      "splitTitle": "Reparto de los ingresos",
+      "splitBody": "Si compartes con el local, su parte se calcula después de cada noche."
+    },
+    "price": {
+      "title": "Cuánto cuesta",
+      "body": "por entrada vendida. Con una entrada de {price}, la comisión es de {fee}. Sin cuota mensual, y las entradas gratuitas no cuestan nada."
+    },
+    "selling": "Vendiendo ahora en Usha",
+    "more": "Más sobre la venta de entradas"
   },
   "forVenues": {
     "meta": {
-      "title": "Para locales – Usha Platform",
-      "description": "Una programación viva sin convertirte en programador. Los organizadores montan noches en tu local, tú las apruebas y nosotros gestionamos entradas, registro y liquidación. Perfil gratis, condiciones en un acuerdo propio."
+      "title": "Para locales: llena tu local las noches que está vacío | Usha Platform",
+      "description": "Los organizadores publican noches en tu local, tú las apruebas y nosotros gestionamos entradas, acceso y liquidación. El perfil es gratis y las condiciones van en un acuerdo propio."
     },
     "hero": {
-      "h1": "Una programación viva – sin convertirte en representante",
-      "sub": "Los organizadores montan noches en tu local, tú apruebas lo que se ve y nosotros gestionamos entradas, registro y liquidación. El perfil es gratis. Las condiciones las fijamos en un acuerdo propio con cada local.",
-      "cta": "Crea una cuenta de local"
-    },
-    "loop": {
-      "title": "Cómo funciona el ciclo para ti",
-      "body": "Más creadores significa más con lo que llenar tu escenario. Y más visitantes descubren tu local a través de las noches que se celebran en él."
-    },
-    "values": {
-      "one": "Una oferta seleccionada",
-      "oneDesc": "Los creadores se verifican con BankID antes de poder vender.",
-      "two": "Sin gestión de reservas",
-      "twoDesc": "Nosotros gestionamos entradas, registro y liquidación – tú te ahorras el trabajo.",
-      "three": "Tú mantienes el control",
-      "threeDesc": "Nada aparece en tu local hasta que dices que sí. Di sí a lo que encaje con tu local."
+      "title": "Llena tu local las noches que está vacío",
+      "lead": "Los organizadores publican noches en tu local y tú eliges cuáles apruebas. Nosotros gestionamos entradas, acceso y liquidación.",
+      "talk": "Habla con nosotros",
+      "signup": "Crear cuenta de local",
+      "mailLabel": "O escribe a",
+      "mailSubject": "Tenemos un local"
     },
     "steps": {
       "title": "Cómo funciona",
-      "s1Title": "Crea una cuenta de local",
-      "s1Body": "Regístrate como local y completa la página del local: nombre, imagen, dirección y unas líneas sobre ti. Son unos minutos y no cuesta nada.",
-      "s2Title": "Firmamos un acuerdo",
-      "s2Body": "Hablamos de cómo quieres que funcione y firmamos un acuerdo propio contigo. En él consta lo que aplica a tu local.",
-      "s3Title": "Los organizadores montan noches en tu local",
-      "s3Body": "Cuando un organizador te indica como local, recibes una solicitud. La apruebas o la rechazas. Si quieres publicar tus propias noches, lo haces tú; entonces la cuenta debe estar verificada con BankID.",
-      "s4Title": "La noche",
-      "s4Body": "Los asistentes reciben su entrada con código QR por correo. En la puerta registras la entrada con un teléfono normal, y tu personal puede tener permiso para escanear.",
-      "s5Title": "Liquidación y dinero",
-      "s5Body": "Cada noche se liquida por separado, con justificante. El dinero se transfiere al día siguiente de la noche y suele estar en la cuenta en un par de días."
-    },
-    "control": {
-      "title": "Tú decides sobre tu local",
-      "sub": "Esto ya está en la app para locales.",
-      "approvalTitle": "La aprobación",
-      "approvalBody": "Nada aparece en tu página hasta que lo apruebas en Solicitudes. Cada aprobación vale para un evento.",
-      "teamTitle": "El equipo del local",
-      "teamBody": "Invita a compañeros y elige qué puede hacer cada uno: crear eventos, ver reservas, escanear en la puerta, enviar mensajes, ver estadísticas o gestionar la página del local. Las finanzas siempre se quedan en la cuenta del titular.",
-      "pageTitle": "La página del local",
-      "pageBody": "Tu propia página en usha.se reúne las noches en tu local, primero las próximas. Puedes compartirla en tus propios canales.",
-      "followersTitle": "Correos a seguidores",
-      "followersBody": "Los visitantes pueden seguirte. Cuando se aprueba una nueva noche en tu local, tus seguidores reciben un correo."
-    },
-    "cost": {
-      "title": "Lo que cuesta",
-      "free": "0 SEK",
-      "freeSub": "por el perfil, sin cuota mensual",
-      "fee": "Quien vende entradas paga un 3,5 % + 3,50 SEK por entrada vendida.",
-      "freeEvents": "Los eventos gratuitos no cuestan nada.",
-      "agreementTitle": "Tu acuerdo",
-      "agreementBody": "Las condiciones las fijamos en un acuerdo propio con cada local. No hay un modelo estándar. Un local comparte los ingresos, otro alquila el espacio y un tercero lo presta gratis como promoción.",
-      "payout": "Si recibes una parte de la noche, el dinero se transfiere al día siguiente y suele estar en la cuenta en un par de días.",
-      "payee": "Para recibir dinero, el local debe ser una sociedad, un autónomo o una asociación con número de organización sueco y F-skatt."
+      "askTitle": "El organizador pregunta",
+      "askBody": "Ves quién es, qué día y qué tipo de noche propone.",
+      "answerTitle": "Tú dices sí o no",
+      "answerBody": "Nada aparece en tu página hasta que dices que sí.",
+      "splitTitle": "Los ingresos se reparten según lo acordado",
+      "splitBody": "Si te corresponde una parte, te enviamos las cuentas cada mes: entradas vendidas y tu parte, noche a noche."
     },
     "example": {
-      "eyebrow": "Ejemplo",
-      "title": "Bacchi Syre en Estocolmo",
-      "body": "En Bacchi Syre, The Lab se celebra los jueves y Brazilian Zouk los martes. Los organizadores publican las noches, Bacchi las aprueba y aparecen en la página de Bacchi.",
+      "title": "Bacchi Syre, casco antiguo de Estocolmo",
+      "body": "The Lab los jueves y Brazilian Zouk los martes.",
       "cta": "Ver la página de Bacchi Syre"
     },
+    "cost": {
+      "title": "El perfil es gratis",
+      "body": "Quien vende entradas paga {rate} + {fixed} por entrada vendida. Lo demás se fija en un acuerdo propio con cada local: uno comparte los ingresos, otro alquila el espacio y otro lo cede gratis."
+    },
     "faq": {
-      "title": "Preguntas y",
-      "titleHighlight": "respuestas",
+      "title": "Preguntas frecuentes",
       "q1": "¿Cuánto cuesta ser local?",
       "a1": "El perfil es gratis y no hay cuota mensual. Quien vende entradas paga un 3,5 % + 3,50 SEK por entrada. Todo lo demás consta en tu acuerdo.",
       "q2": "¿Puede aparecer algo en mi local sin mi aprobación?",
@@ -2324,11 +2301,7 @@
       "q6": "¿Puede ayudar el personal sin ver las finanzas?",
       "a6": "Sí. En el equipo del local eliges qué puede hacer cada persona, por ejemplo escanear en la puerta o publicar noches. Los pagos y los datos de la empresa no se pueden compartir."
     },
-    "contact": {
-      "title": "¿Prefieres hablar primero?",
-      "body": "Escríbenos y te contamos cómo podría funcionar en tu local. La guía completa de la plataforma está en la guía.",
-      "guide": "Leer la guía"
-    }
+    "more": "Más información para locales"
   },
   "forAudience": {
     "meta": {
@@ -4668,9 +4641,9 @@
     "free": "Gratis"
   },
   "meta": {
-    "siteTitle": "Usha Platform — Crea eventos, vende entradas, registra en la puerta",
-    "siteDescription": "La plataforma para creadores y experiencias: crea eventos en minutos, vende entradas con QR y registra a los asistentes en la puerta, con BankID y Stripe.",
-    "siteOgDescription": "Crea eventos, vende entradas y registra en la puerta: todo en una app."
+    "siteTitle": "Usha Platform — Todo para tu noche en un solo lugar",
+    "siteDescription": "Vende entradas para tus noches, llena tu local o encuentra un plan. Entradas, bonos, control de acceso y liquidación en un solo lugar.",
+    "siteOgDescription": "Para quien organiza, para quien tiene un local y para quien quiere salir."
   },
   "platserPage": {
     "detail": {
