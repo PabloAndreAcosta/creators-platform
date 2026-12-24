@@ -2716,6 +2716,7 @@
     "swishNoCredit": "El saldo de bienvenida solo se aplica al pagar con tarjeta.",
     "swishContinue": "Continuar a",
     "passTermsValidUntil": "Válido hasta el {date}. Las sesiones que no se usen antes caducan.",
+    "passTermsCanceled": "Si se cancela una noche, el bono se prolonga una semana. Si las noches dejan de celebrarse, recuperas el dinero de las sesiones que te queden.",
     "passTermsWithdrawal": "Tienes 14 días de derecho de desistimiento desde el día de compra. Desistes con el botón Desistir de la compra en la entrada.",
     "passTermsPolicyLink": "Cancelaciones y reembolsos",
     "passEarlyStartLabel": "Quiero poder usar el bono de inmediato. Si desisto en 14 días, se descuenta una parte proporcional por las sesiones que haya usado."
@@ -2899,6 +2900,7 @@
   "ticketPage": {
     "passChip": "Bono · quedan {remaining} de {total}",
     "passValidUntil": "Válido hasta el {date}. Las sesiones no usadas caducan entonces.",
+    "passCanceled": "Si se cancela una noche, el bono se prolonga una semana. Si las noches dejan de celebrarse, recuperas el dinero de las sesiones que te queden.",
     "passCovers": "Cada uso da acceso a: {covers}",
     "walletApple": "Añadir a Apple Wallet",
     "walletGoogle": "Guardar en Google Wallet",
@@ -4992,7 +4994,8 @@
     "withdrawalRefundBenify": "El dinero se devuelve a través de Benify al mismo saldo de beneficios o medio de pago que usaste, como máximo el {date}.",
     "withdrawalSellerRefundBenify": "El comprador pagó a través de Benify (pedido {order}). Abona el pedido en Benify como máximo el {date}.",
     "passReceiptValidUntil": "Válido hasta el {date}. Las sesiones que no se usen antes caducan.",
-    "passReceiptWithdrawal": "Tienes 14 días de derecho de desistimiento desde el día de compra. Desistes con el botón Desistir de la compra en la entrada. Si el vendedor cancela una noche, el bono se prolonga.",
+    "passReceiptWithdrawal": "Tienes 14 días de derecho de desistimiento desde el día de compra. Desistes con el botón Desistir de la compra en la entrada.",
+    "passReceiptCanceled": "Si se cancela una noche, el bono se prolonga una semana. Si las noches dejan de celebrarse, recuperas el dinero de las sesiones que te queden.",
     "passExpirySubject": "Tu bono {title} vale hasta el {date}",
     "passExpiryIntro": "Te quedan {remaining} sesiones en {title}. El bono vale hasta el {date} inclusive.",
     "passExpiryLapse": "Las sesiones que no se usen antes caducan y no se devuelven.",

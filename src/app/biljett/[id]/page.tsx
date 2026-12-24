@@ -418,6 +418,8 @@ export default async function GuestTicketPage({
                 {t("passValidUntil", {
                   date: new Date(booking.pass_expires_at).toLocaleDateString("sv-SE"),
                 })}
+                {/* Förlängningen följer seriens kvällar, så den gäller bara kort på en serie. */}
+                {passSeries.length > 0 && ` ${t("passCanceled")}`}
               </p>
             )}
             {attendee && (
