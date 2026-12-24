@@ -1,20 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { User } from "@supabase/supabase-js";
 import { normalizeRole } from "@/lib/roles";
 import { CreatorHomePage } from "./creator-home-page";
 import { CustomerHomePage } from "./customer-home-page";
-import { HomeContent } from "./home-content";
-import { getFeedPosts } from "./feed/queries";
-import { pendingTodos, type TodoItem } from "@/lib/todo/pending";
-import { sortEventsForOwner, todayInStockholm } from "@/lib/events/sort";
-import type { OwnListing } from "./own-listing-row";
-import { venuesUserHasCapability } from "@/lib/venues/members";
-
-/** Kolumnerna startsidan behöver av en egen listing. */
-const OWN_LISTING_COLUMNS =
-  "id, user_id, title, category, price, duration_minutes, is_active, created_at, event_date, event_time, image_url, slug, listing_type";
+import { VenueHomePage } from "./venue-home-page";
 
 interface Profile {
   id: string;
@@ -35,239 +25,28 @@ interface Profile {
   updated_at: string;
 }
 
-interface Listing {
-  id: string;
-  user_id: string;
-  title: string;
-  description: string | null;
-  category: string;
-  price: number | null;
-  duration_minutes: number | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  event_date?: string | null;
-  event_time?: string | null;
-}
-
 /**
- * Rollen avgör vilken startsida som hämtas. Publiken och kreatören har egna,
- * med sina egna frågor (customer-home-page.tsx, creator-home-page.tsx).
+ * Rollen avgör vilken startsida som hämtas. Publiken, kreatören och lokalen har
+ * var sin, med sina egna frågor.
  */
 export default async function AppHomePage() {
   const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
   let profile: Profile | null = null;
-  if (user) {
-    try {
-      // Egen rad via service-role: känsliga kolumner (bl.a. stripe_account_id)
-      // är kolumn-låsta för authenticated, så select("*") skulle nekas.
-      const { data } = await createAdminClient().from("profiles").select("*").eq("id", user.id).single();
-      // Den hemliga kalenderadressen ska aldrig ut till klienten, inte ens till ägaren.
-      if (data) delete (data as Record<string, unknown>).external_calendar_ics_url;
-      profile = data as Profile | null;
-    } catch {
-      // Utan profil visas publikens sida, som layouten gör med menyn.
-    }
-    if ((normalizeRole(profile?.role) ?? "customer") === "customer") {
-      return <CustomerHomePage user={user} profile={profile} />;
-    }
-    if (profile && normalizeRole(profile.role) === "creator") {
-      return <CreatorHomePage user={user} profile={profile} />;
-    }
-  }
-  return <VenueHomePage user={user} profile={profile} />;
-}
-
-/** Lokalens startsida. */
-async function VenueHomePage({ user, profile }: { user: User | null; profile: Profile | null }) {
-  let listings: Listing[] = [];
-  let ownServices: OwnListing[] = [];
-  let ownServicesCount = 0;
-  let bookingsCount = 0;
-  let monthlyRevenue = 0;
-  let averageRating: number | null = null;
-  let feedPosts: any[] = [];
-  let hostedEventsCount = 0;
-  let todos: TodoItem[] = [];
-
   try {
-    const supabase = await createClient();
-
-    if (user) {
-      const today = todayInStockholm();
-      const startOfMonth = new Date();
-      startOfMonth.setDate(1);
-      startOfMonth.setHours(0, 0, 0, 0);
-
-      // Allt som bara behöver user.id går i EN omgång. Tidigare låg frågorna i
-      // sju steg efter varandra — en tur till databasen per steg — och det här
-      // var sajtens långsammaste sida: 6 s innan något syntes (Speed Insights,
-      // p75 i oktober). Bara "inkomna förfrågningar" behöver ett tidigare svar
-      // (vilka lokaler användaren sköter) och går i steg två.
-      const [
-        listingsRes,
-        bookingsRes,
-        kommandeRes,
-        ovrigaRes,
-        ownCountRes,
-        hostedRes,
-        venuesManaged,
-        utgaende,
-        revenueRes,
-        reviewsRes,
-        feedRes,
-      ] = await Promise.all([
-        supabase
-          .from("listings")
-          .select("*, profiles!user_id(full_name, avatar_url), ticket_types(id)")
-          .eq("is_active", true)
-          .eq("is_public", true)
-          // Bara det som ligger framför oss (tjänster utan datum räknas med),
-          // närmast först — förut nyast skapade, så passerade kvällar kunde
-          // hamna överst som "Trending".
-          .or(`event_date.gte.${today},event_date.is.null`)
-          .order("event_date", { ascending: true, nullsFirst: false })
-          .limit(6),
-        supabase
-          .from("bookings")
-          .select("*", { count: "exact", head: true })
-          .eq("creator_id", user.id)
-          .in("status", ["pending", "confirmed"]),
-        // Egna evenemang, i två frågor. "De tio senast skapade" gav fel svar
-        // på två sätt: en serie skapas i en klump så ordningen blev godtycklig
-        // (19 okt, 5 okt, 28 sep på startsidan), och den som har mer än tio
-        // rader kunde få nästa kväll utanför urvalet helt. Hämta det kommande
-        // för sig, i datumordning, så kan det inte hända.
-        supabase
-          .from("listings")
-          .select(OWN_LISTING_COLUMNS)
-          .eq("user_id", user.id)
-          .gte("event_date", today)
-          .order("event_date", { ascending: true })
-          .limit(10),
-        supabase
-          .from("listings")
-          .select(OWN_LISTING_COLUMNS)
-          .eq("user_id", user.id)
-          .or(`event_date.lt.${today},event_date.is.null`)
-          .order("created_at", { ascending: false })
-          .limit(10),
-        // Siffran i KPI-raden. Den läste tidigare listans längd, men listan är
-        // kapad till tio — så 17 tjänster visades som "10". En kapad lista är
-        // inget att räkna på.
-        supabase
-          .from("listings")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", user.id),
-        // Arrangemang som ANDRA håller hos lokalen. En lokal som upplåter sina
-        // lokaler skapar aldrig egna evenemang, och skulle annars få "skapa ditt
-        // första evenemang" liggande kvar i checklistan för alltid.
-        supabase
-          .from("listings")
-          .select("id", { count: "exact", head: true })
-          .eq("venue_profile_id", user.id)
-          .not("venue_confirmed_at", "is", null)
-          .eq("is_active", true),
-        // Lokaler användaren sköter sidan åt — samma som förfrågningssidan visar.
-        venuesUserHasCapability(user.id, "page"),
-        // Egna evenemang som väntar på en lokals godkännande.
-        supabase
-          .from("listings")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", user.id)
-          .not("venue_profile_id", "is", null)
-          .neq("venue_profile_id", user.id)
-          .is("venue_confirmed_at", null)
-          .is("venue_declined_at", null)
-          .eq("is_active", true),
-        supabase
-          .from("payments")
-          .select("amount")
-          .eq("user_id", user.id)
-          .eq("status", "succeeded")
-          .gte("created_at", startOfMonth.toISOString()),
-        supabase
-          .from("reviews")
-          .select("rating")
-          .eq("creator_id", user.id),
-        // Flödet får inte fälla hela sidan.
-        getFeedPosts(user.id).catch(() => [] as any[]),
-      ]);
-
-      listings = (listingsRes.data || []) as Listing[];
-      // Kommande först i datumordning, sedan passerade och odaterade. Samma
-      // ordning som arrangörens egen evenemangslista använder.
-      ownServices = sortEventsForOwner([
-        ...((kommandeRes.data || []) as OwnListing[]),
-        ...((ovrigaRes.data || []) as OwnListing[]),
-      ], today);
-      ownServicesCount = ownCountRes.count ?? ownServices.length;
-      bookingsCount = bookingsRes.count ?? 0;
-      hostedEventsCount = hostedRes.count ?? 0;
-
-      // Steg två: sådant som väntar på ett svar. Marias åtta förfrågningar låg
-      // obesvarade i två dygn utan att något sa till — startsidan får säga det
-      // nu. Egna lokaler plus dem man sköter sidan åt, annars ser en
-      // teammedlem en siffra hen inte kan agera på.
-      const lokaler = [user.id, ...venuesManaged];
-      const [inkomna, nekade] = await Promise.all([
-        supabase
-          .from("listings")
-          .select("id", { count: "exact", head: true })
-          .in("venue_profile_id", lokaler)
-          .neq("user_id", user.id)
-          .is("venue_confirmed_at", null)
-          .is("venue_declined_at", null)
-          .eq("is_active", true),
-        // Egna kommande evenemang som lokalen tackat nej till. Ett nej såg förr
-        // ut som "väntar på lokalens ja", för evigt.
-        supabase
-          .from("listings")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", user.id)
-          .not("venue_profile_id", "is", null)
-          .neq("venue_profile_id", user.id)
-          .is("venue_confirmed_at", null)
-          .not("venue_declined_at", "is", null)
-          .gte("event_date", today)
-          .eq("is_active", true),
-      ]);
-      todos = pendingTodos({
-        venueRequestsPending: inkomna.count,
-        listingsVenueDeclined: nekade.count,
-        listingsAwaitingVenue: utgaende.count,
-      });
-
-      // Sum payments (amount is in öre, convert to SEK)
-      monthlyRevenue = (revenueRes.data || []).reduce(
-        (sum, p) => sum + (p.amount || 0),
-        0
-      ) / 100;
-
-      // Calculate average rating
-      const ratings = (reviewsRes.data || []).map((r) => r.rating);
-      if (ratings.length > 0) {
-        averageRating = Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10;
-      }
-
-      feedPosts = feedRes;
-    }
+    // Egen rad via service-role: känsliga kolumner (bl.a. stripe_account_id)
+    // är kolumn-låsta för authenticated, så select("*") skulle nekas.
+    const { data } = await createAdminClient().from("profiles").select("*").eq("id", user.id).single();
+    // Den hemliga kalenderadressen ska aldrig ut till klienten, inte ens till ägaren.
+    if (data) delete (data as Record<string, unknown>).external_calendar_ics_url;
+    profile = data as Profile | null;
   } catch {
-    // Continue with mock data
+    // Utan profil visas publikens sida, som layouten gör med menyn.
   }
 
-  return (
-    <HomeContent
-      profile={profile}
-      listings={listings}
-      ownServices={ownServices}
-      ownServicesCount={ownServicesCount}
-      bookingsCount={bookingsCount}
-      monthlyRevenue={monthlyRevenue}
-      averageRating={averageRating}
-      feedPosts={feedPosts}
-      hostedEventsCount={hostedEventsCount}
-      todos={todos}
-    />
-  );
+  const role = normalizeRole(profile?.role) ?? "customer";
+  if (profile && role === "creator") return <CreatorHomePage user={user} profile={profile} />;
+  if (profile && role === "venue") return <VenueHomePage user={user} profile={profile} />;
+  return <CustomerHomePage user={user} profile={profile} />;
 }

@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { loadBookingsOnListings, managedListingAccess } from "@/lib/listings/managed-listings";
+import { loadBookingsOnListings, managedListingAccess, type ManagedAccess } from "@/lib/listings/managed-listings";
 import { passRedemptionRows } from "@/lib/passes/series-pass";
 import { approvalScopeKey } from "@/lib/taxi/approvals";
 import { stockholmDay } from "@/lib/tickets/event-day";
@@ -9,13 +9,14 @@ import {
   buildCreatorHome,
   passesFor,
   pickNextEvening,
+  soldByListing,
   upcomingEvenings,
   type CreatorHome,
   type HomeListing,
   type HomeSale,
 } from "./home";
 
-const LISTING_COLUMNS =
+export const LISTING_COLUMNS =
   "id, user_id, title, slug, price, image_url, is_active, listing_type, event_date, event_time, event_end_time, capacity, max_guests, series_id, pass_series_id, pass_series_ids, venue_profile_id, venue_confirmed_at, venue_declined_at";
 const SALE_COLUMNS =
   "id, listing_id, status, booking_type, payment_method, amount_paid, platform_fee_amount, refund_amount, guest_count, credit_applied_ore";
@@ -23,10 +24,14 @@ const LISTING_LIMIT = 300;
 
 export interface CreatorHomeData {
   home: CreatorHome;
-  /** Sålt den här månaden på egna annonser och dem man är medarrangör på. */
-  month: { ore: number; date: string } | null;
+  /** Sålt den här månaden på egna annonser och dem man är medarrangör på. `ownOre` är bara de egna. */
+  month: { ore: number; ownOre: number; date: string } | null;
   /** Egna annonser totalt, även passerade: kom-igång-steget och "ny kreatör". */
   ownCount: number;
+  /** Underlaget, för lokalens startsida: egna annonser, dem man sköter, och sålda per kväll. */
+  listings: HomeListing[];
+  managed: ReadonlyMap<string, ManagedAccess>;
+  sold: ReadonlyMap<string, number>;
 }
 
 /**
@@ -41,13 +46,17 @@ export async function loadCreatorHome(opts: {
   userId: string;
   payoutsMissing: boolean;
   now?: Date;
+  /** Hämta annonser från och med det här datumet i stället för från gårdagen. */
+  listingsFrom?: string;
+  /** Lokalens sida visar själva förfrågningarna och behöver inte antalet. */
+  skipVenueRequests?: boolean;
 }): Promise<CreatorHomeData> {
   const { userId } = opts;
   const now = opts.now ?? new Date();
   const admin = createAdminClient();
   const today = stockholmDay(now);
   // Gårdagen med: en kväll som slutar efter midnatt är inte slut.
-  const from = stockholmDay(new Date(now.getTime() - 24 * 3_600_000));
+  const from = opts.listingsFrom ?? stockholmDay(new Date(now.getTime() - 24 * 3_600_000));
   const monthStart = stockholmLocalToUtcISO(`${today.slice(0, 7)}-01T00:00`) ?? `${today.slice(0, 7)}-01T00:00:00Z`;
   const count = (r: { count: number | null }) => r.count ?? 0;
 
@@ -63,7 +72,7 @@ export async function loadCreatorHome(opts: {
       .order("event_date", { ascending: true, nullsFirst: false })
       .limit(LISTING_LIMIT),
     admin.from("listings").select("id", { count: "exact", head: true }).eq("user_id", userId).then(count),
-    venuesUserHasCapability(userId, "page").catch(() => [] as string[]),
+    opts.skipVenueRequests ? [] : venuesUserHasCapability(userId, "page").catch(() => [] as string[]),
     admin
       .from("gig_applications")
       .select("id, gigs!inner(arranger_id, status)", { count: "exact", head: true })
@@ -93,15 +102,17 @@ export async function loadCreatorHome(opts: {
           .or(`event_date.gte.${from},event_date.is.null`)
           .limit(LISTING_LIMIT)
       : Promise.resolve({ data: [] as unknown[] }),
-    admin
-      .from("listings")
-      .select("id", { count: "exact", head: true })
-      .in("venue_profile_id", [userId, ...venues])
-      .neq("user_id", userId)
-      .is("venue_confirmed_at", null)
-      .is("venue_declined_at", null)
-      .eq("is_active", true)
-      .then(count),
+    opts.skipVenueRequests
+      ? 0
+      : admin
+          .from("listings")
+          .select("id", { count: "exact", head: true })
+          .in("venue_profile_id", [userId, ...venues])
+          .neq("user_id", userId)
+          .is("venue_confirmed_at", null)
+          .is("venue_declined_at", null)
+          .eq("is_active", true)
+          .then(count),
   ]);
 
   const byId = new Map<string, HomeListing>();
@@ -148,10 +159,11 @@ export async function loadCreatorHome(opts: {
   }
 
   // Samma bokning kan komma båda vägarna: egen annons man också står som medarrangör på.
-  const monthRows = new Map(
-    [...((ownMonth.data ?? []) as { id: string; amount_paid: number | null }[]), ...(managedMonth ?? [])].map((b) => [b.id, b]),
-  );
-  const monthComplete = managedMonth !== null && !ownMonth.error && (ownMonth.data ?? []).length < 1000;
+  type MonthRow = { id: string; amount_paid: number | null };
+  const ownRows = (ownMonth.data ?? []) as MonthRow[];
+  const monthRows = new Map([...ownRows, ...(managedMonth ?? [])].map((b) => [b.id, b]));
+  const sum = (rows: Iterable<MonthRow>) => [...rows].reduce((n, b) => n + (b.amount_paid ?? 0), 0);
+  const monthComplete = managedMonth !== null && !ownMonth.error && ownRows.length < 1000;
 
   return {
     home: buildCreatorHome({
@@ -168,8 +180,11 @@ export async function loadCreatorHome(opts: {
       now,
     }),
     month: monthComplete
-      ? { ore: [...monthRows.values()].reduce((n, b) => n + (b.amount_paid ?? 0), 0), date: today }
+      ? { ore: sum(monthRows.values()), ownOre: sum(ownRows), date: today }
       : null,
     ownCount,
+    listings,
+    managed,
+    sold: soldByListing(sales),
   };
 }

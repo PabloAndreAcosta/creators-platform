@@ -8,7 +8,7 @@ import { buildOnboardingSteps, onboardingProgress, type OnboardingContext } from
  * by buildOnboardingSteps() (creator / creator-with-company / venue / customer),
  * and link to the existing dashboard gates.
  */
-export function OnboardingChecklist(props: OnboardingContext) {
+export function OnboardingChecklist({ roomy = false, ...props }: OnboardingContext & { /** Rader på minst 44 px. */ roomy?: boolean }) {
   const t = useTranslations("onboarding");
   const steps = buildOnboardingSteps(props);
   const { done, total } = onboardingProgress(steps);
@@ -39,7 +39,7 @@ export function OnboardingChecklist(props: OnboardingContext) {
             </li>
           ) : (
             <li key={s.key}>
-              <Link href={s.href} className="flex items-center gap-2 rounded-lg px-1 py-1.5 text-sm transition hover:text-[var(--usha-gold)]">
+              <Link href={s.href} className={`flex items-center gap-2 rounded-lg px-1 py-1.5 text-sm transition hover:text-[var(--usha-gold)] ${roomy ? "min-h-[44px]" : ""}`}>
                 <Circle size={16} className="shrink-0 text-[var(--usha-muted)]" />
                 <span className="flex-1">
                   {t(s.labelKey)}

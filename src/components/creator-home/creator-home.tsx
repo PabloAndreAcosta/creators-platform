@@ -55,27 +55,49 @@ export async function CreatorHomeView({
       : t("noneTitle");
 
   return (
+    <HomeFrame
+      eyebrow={firstName && t("hello", { name: firstName })}
+      heading={heading}
+      todos={home.todos.length > 0 ? <Todos todos={home.todos} /> : null}
+      secondary={secondary}
+      list={home.upcoming.length > 0 && <Upcoming evenings={home.upcoming} total={home.total} />}
+    >
+      {next ? <NextCard evening={next} siteUrl={siteUrl} /> : <CreateCard isNew={isNew} />}
+    </HomeFrame>
+  );
+}
+
+/** Ramen som kreatörens och lokalens startsidor delar: en spalt i mobilen, två på dator. */
+export function HomeFrame({
+  eyebrow,
+  heading,
+  children,
+  todos,
+  list,
+  secondary,
+}: {
+  eyebrow: ReactNode;
+  heading: string;
+  children: ReactNode;
+  todos: ReactNode;
+  /** Kvällarna, efter det som väntar. */
+  list?: ReactNode;
+  secondary?: ReactNode;
+}) {
+  return (
     <div className="mx-auto w-full max-w-5xl px-5 py-5 lg:px-8 lg:py-8">
-      {firstName && <p className={`text-base ${MUTED}`}>{t("hello", { name: firstName })}</p>}
+      {eyebrow && <p className={`text-base ${MUTED}`}>{eyebrow}</p>}
       <h1 className="mt-1 text-balance text-[32px] font-bold leading-[1.1] tracking-[-0.02em] lg:text-5xl">{heading}</h1>
 
       <div className="mt-5 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="flex min-w-0 flex-col gap-8">
-          {next ? <NextCard evening={next} siteUrl={siteUrl} /> : <CreateCard isNew={isNew} />}
+          {children}
           {/* I mobilen kommer det som väntar före listan, på dator bredvid. */}
-          {home.todos.length > 0 && (
-            <div className="lg:hidden">
-              <Todos todos={home.todos} />
-            </div>
-          )}
-          {home.upcoming.length > 0 && <Upcoming evenings={home.upcoming} total={home.total} />}
+          {todos && <div className="lg:hidden">{todos}</div>}
+          {list}
         </div>
         <div className="flex min-w-0 flex-col gap-8">
-          {home.todos.length > 0 && (
-            <div className="hidden lg:block">
-              <Todos todos={home.todos} />
-            </div>
-          )}
+          {todos && <div className="hidden lg:block">{todos}</div>}
           {secondary}
         </div>
       </div>
@@ -190,7 +212,8 @@ async function CreateCard({ isNew }: { isNew: boolean }) {
   );
 }
 
-async function Todos({ todos }: { todos: HomeTodo[] }) {
+/** `plural` tilltalar en lokal ("ni") i stället för en person. */
+export async function Todos({ todos, plural = false }: { todos: HomeTodo[]; plural?: boolean }) {
   const t = await getTranslations("creatorHome");
   const { day } = eveningDates(await getLocale());
   const on = (e: EveningSummary) => `${e.name}, ${day(e.date, { day: "numeric", month: "long" })}`;
@@ -211,9 +234,9 @@ async function Todos({ todos }: { todos: HomeTodo[] }) {
       case "venueRequests":
         return { text: t("todo.venueRequests", { count: x.count }), sub: null, href: "/app/venue-requests" };
       case "gigApplications":
-        return { text: t("todo.gigApplications", { count: x.count }), sub: null, href: "/dashboard/gigs" };
+        return { text: t(plural ? "todo.gigApplicationsVenue" : "todo.gigApplications", { count: x.count }), sub: null, href: "/dashboard/gigs" };
       case "stripe":
-        return { text: t("todo.stripe"), sub: t("todo.stripeSub"), href: "/dashboard/payouts" };
+        return { text: t(plural ? "todo.stripeVenue" : "todo.stripe"), sub: t(plural ? "todo.stripeSubVenue" : "todo.stripeSub"), href: "/dashboard/payouts" };
     }
   };
 
@@ -242,7 +265,7 @@ async function Todos({ todos }: { todos: HomeTodo[] }) {
 
 async function Upcoming({ evenings, total }: { evenings: EveningSummary[]; total: number }) {
   const t = await getTranslations("creatorHome");
-  const { day, clock } = eveningDates(await getLocale());
+  const { clock } = eveningDates(await getLocale());
   return (
     <section>
       <div className="mb-1 flex items-center justify-between gap-4">
@@ -253,28 +276,19 @@ async function Upcoming({ evenings, total }: { evenings: EveningSummary[]; total
       </div>
       <ul className="border-b border-[var(--usha-border)]">
         {evenings.map((e) => (
-          <li key={e.id} className="border-t border-[var(--usha-border)]">
-            <Link href={`/app/events/${e.id}/edit`} className="flex items-center gap-3.5 py-3">
-              <span className="w-12 flex-none text-center">
-                <span className="block text-[22px] font-bold leading-none">{day(e.date, { day: "numeric" })}</span>
-                <span className={`mt-1 block text-[13px] ${MUTED}`}>{day(e.date, { month: "short" }).replace(".", "")}</span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold leading-snug">{e.name}</span>
-                <span className={`mt-0.5 block text-sm ${MUTED}`}>
-                  {[
-                    e.venue === "waiting" ? t("venueWaiting") : e.venue === "declined" ? t("venueDeclined") : e.time && clock(e.time),
-                    e.comanaged && t("comanaged"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
-              <span className="whitespace-nowrap text-right text-[15px] font-semibold">
-                {e.published ? t("sold", { count: e.sold }) : t("unpublished")}
-              </span>
-            </Link>
-          </li>
+          <EveningRow
+            key={e.id}
+            href={`/app/events/${e.id}/edit`}
+            date={e.date}
+            name={e.name}
+            sub={[
+              e.venue === "waiting" ? t("venueWaiting") : e.venue === "declined" ? t("venueDeclined") : e.time && clock(e.time),
+              e.comanaged && t("comanaged"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            right={e.published ? t("sold", { count: e.sold }) : t("unpublished")}
+          />
         ))}
       </ul>
       {/* "total" räknar även den stora kvällen ovanför. */}
@@ -284,5 +298,36 @@ async function Upcoming({ evenings, total }: { evenings: EveningSummary[]; total
         </Link>
       )}
     </section>
+  );
+}
+
+export async function EveningRow({
+  href,
+  date,
+  name,
+  sub,
+  right,
+}: {
+  href: string;
+  date: string;
+  name: string;
+  sub: string;
+  right: string | null;
+}) {
+  const { day } = eveningDates(await getLocale());
+  return (
+    <li className="border-t border-[var(--usha-border)]">
+      <Link href={href} className="flex items-center gap-3.5 py-3">
+        <span className="w-12 flex-none text-center">
+          <span className="block text-[22px] font-bold leading-none">{day(date, { day: "numeric" })}</span>
+          <span className={`mt-1 block text-[13px] ${MUTED}`}>{day(date, { month: "short" }).replace(".", "")}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold leading-snug">{name}</span>
+          <span className={`mt-0.5 block text-sm ${MUTED}`}>{sub}</span>
+        </span>
+        {right && <span className="whitespace-nowrap text-right text-[15px] font-semibold">{right}</span>}
+      </Link>
+    </li>
   );
 }

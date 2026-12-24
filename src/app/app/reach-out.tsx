@@ -125,7 +125,7 @@ export function ReachOut({
             type="button"
             onClick={laddaNer}
             disabled={!dataUrl}
-            className="flex items-center gap-1.5 text-xs font-medium text-[var(--usha-gold)] disabled:opacity-40"
+            className="flex min-h-[44px] items-center gap-1.5 px-3 text-sm font-medium text-[var(--usha-gold)] disabled:opacity-40"
           >
             <Download size={13} />
             {t("download")}
@@ -134,14 +134,14 @@ export function ReachOut({
         )}
 
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2.5">
+          <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-black)] pl-3">
             <Link2 size={14} className="shrink-0 text-[var(--usha-muted)]" />
             <span className="min-w-0 flex-1 truncate text-xs">{visning}</span>
             <button
               type="button"
               onClick={kopiera}
               aria-label={t("copy")}
-              className="shrink-0 text-[var(--usha-muted)] transition hover:text-[var(--usha-gold)]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center text-[var(--usha-muted)] transition hover:text-[var(--usha-gold)]"
             >
               {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
             </button>
@@ -152,7 +152,7 @@ export function ReachOut({
           {!slug && (
             <Link
               href="/dashboard/profile#slug-section"
-              className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--usha-gold)]/40 px-3 py-2.5 text-xs font-medium text-[var(--usha-gold)] transition hover:bg-[var(--usha-gold)]/5"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl border border-dashed border-[var(--usha-gold)]/40 px-3 py-2.5 text-xs font-medium text-[var(--usha-gold)] transition hover:bg-[var(--usha-gold)]/5"
             >
               <QrCode size={14} />
               {t("chooseAddress")}
@@ -162,7 +162,7 @@ export function ReachOut({
           {!whitelabelEnabled && (
             <Link
               href="/dashboard/profile#whitelabel"
-              className="flex items-center gap-2 rounded-xl border border-[var(--usha-border)] px-3 py-2.5 text-xs text-[var(--usha-muted)] transition hover:border-[var(--usha-gold)]/40 hover:text-[var(--usha-white)]"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--usha-border)] px-3 py-2.5 text-xs text-[var(--usha-muted)] transition hover:border-[var(--usha-gold)]/40 hover:text-[var(--usha-white)]"
             >
               <Palette size={14} />
               {t("brandIt")}

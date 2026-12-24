@@ -117,17 +117,33 @@ export function eveningMoney(tickets: readonly HomeSale[], clips: readonly Settl
   };
 }
 
-const venueState = (l: HomeListing): EveningSummary["venue"] =>
+/** Sålda biljetter per kväll. Väntande Swish och klippkort räknas inte. */
+export function soldByListing(sales: readonly HomeSale[]): Map<string, number> {
+  const sold = new Map<string, number>();
+  for (const b of sales) {
+    if (isTicket(b) && ACTIVE.has(b.status ?? "")) sold.set(b.listing_id, (sold.get(b.listing_id) ?? 0) + seats(b));
+  }
+  return sold;
+}
+
+/** Har insläppet öppnat, eller öppnar det snart? */
+export function doorIsOpen(l: HomeListing, now: Date): boolean {
+  const start = eveningStartsAt(l);
+  if (!start) return false;
+  return now.getTime() >= start.getTime() - (l.event_time ? DOOR_HOURS_BEFORE * 3_600_000 : 0);
+}
+
+export const venueState = (l: HomeListing): EveningSummary["venue"] =>
   !l.venue_profile_id || l.venue_profile_id === l.user_id || l.venue_confirmed_at
     ? null
     : l.venue_declined_at
       ? "declined"
       : "waiting";
 
-const daysBetween = (from: string, to: string) =>
+export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
-type Evening = HomeListing & { event_date: string };
+export type Evening = HomeListing & { event_date: string };
 
 /** Kvällarna som inte är slut, närmast först. En kväll som pågår efter midnatt är kvar. */
 export function upcomingEvenings(listings: readonly HomeListing[], now: Date): Evening[] {
@@ -199,8 +215,6 @@ export function buildCreatorHome(input: {
     const cards = passesFor(l, listings);
     const cardSales = cards.flatMap((c) => (salesByListing.get(c.id) ?? []).filter((b) => ACTIVE.has(b.status ?? "")));
     const base = summary(l);
-    const start = eveningStartsAt(l);
-    const opens = l.event_time && start ? start.getTime() - DOOR_HOURS_BEFORE * 3_600_000 : start?.getTime();
     next = {
       ...base,
       title: l.title,
@@ -215,7 +229,7 @@ export function buildCreatorHome(input: {
       passes: cards.length
         ? { count: cardSales.length, ore: cardSales.reduce((n, b) => n + (b.amount_paid ?? 0), 0) }
         : null,
-      doorNow: (isOwner || access?.canScan === true) && opens !== undefined && now.getTime() >= opens,
+      doorNow: (isOwner || access?.canScan === true) && doorIsOpen(l, now),
     };
   }
 
