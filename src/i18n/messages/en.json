@@ -6249,5 +6249,31 @@
     "partialBody2": ".",
     "moreLead": "Read more about how we handle personal data in our",
     "moreLink": "privacy policy"
+  },
+  "appStart": {
+    "metaTitle": "Upcoming nights",
+    "login": "Log in",
+    "heading": "Upcoming nights",
+    "when": "{date}, {time}",
+    "buy": "Buy ticket, {price} kr",
+    "buyFrom": "Buy ticket, from {price} kr",
+    "free": "Get a free ticket",
+    "view": "View the night",
+    "price": "{price} kr",
+    "priceFrom": "from {price} kr",
+    "priceFree": "Free",
+    "soldOut": "Sold out",
+    "cancelled": "Cancelled",
+    "more": "See all {count} nights",
+    "emptyTitle": "Nothing coming up right now",
+    "emptyBody": "New nights show up here as soon as they are published.",
+    "emptyCta": "Browse everything on Usha",
+    "haveTitle": "Already have tickets?",
+    "haveBody": "Log in to see your tickets and passes here. If you bought without an account, the ticket is in your email.",
+    "signup": "Create account",
+    "navLabel": "Menu",
+    "navEvenings": "Nights",
+    "navTickets": "Tickets",
+    "navProfile": "Profile"
   }
 }
